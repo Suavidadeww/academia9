@@ -15,14 +15,13 @@ import { buttonClasses } from "@/components/ui/button-styles";
 import { Spinner } from "@/components/ui/Spinner";
 import { APP_NAME, APP_TOTAL_PARTS } from "@/config/app";
 import { env } from "@/config/env";
-import { ROADMAP } from "@/config/roadmap";
+import { CONCLUDED_PARTS, ROADMAP } from "@/config/roadmap";
 import { useApiHealth } from "@/hooks/useApiHealth";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { CATEGORY_LABELS } from "@/types/domain";
 import { cn } from "@/utils/cn";
 
 const CATEGORIES = Object.entries(CATEGORY_LABELS);
-const CONCLUDED_PARTS = ROADMAP.filter((part) => part.status === "concluida").length;
 const HERO_BADGE =
   CONCLUDED_PARTS === 1
     ? `Parte 1 de ${APP_TOTAL_PARTS} concluída`

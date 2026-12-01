@@ -5,9 +5,10 @@ import { env } from "@/config/env";
  * Fábrica do cliente Supabase (singleton).
  *
  * Usa APENAS a anon key pública: a segurança dos dados depende das políticas
- * RLS no banco (a implementar na Parte 2). A service_role key NUNCA entra no
- * navegador — se algum dia for necessária, será somente dentro de uma
- * Cloudflare Pages Function, como segredo do servidor.
+ * RLS no banco (implementadas na Parte 2, em supabase/migrations/). A
+ * service_role key NUNCA entra no navegador — se algum dia for necessária,
+ * será somente dentro de uma Cloudflare Pages Function, como segredo do
+ * servidor.
  */
 
 let cachedClient: SupabaseClient | null = null;

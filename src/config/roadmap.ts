@@ -97,3 +97,8 @@ export const ROADMAP: RoadmapPart[] = [
     status: "planejada",
   },
 ];
+
+/** Número de partes já concluídas (derivado — usado em badges e rodapé). */
+export const CONCLUDED_PARTS = ROADMAP.filter(
+  (part) => part.status === "concluida",
+).length;

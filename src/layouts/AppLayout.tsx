@@ -3,6 +3,7 @@ import { Menu, X } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
 import { APP_NAME, APP_TOTAL_PARTS, APP_VERSION } from "@/config/app";
 import { NAV_ITEMS } from "@/config/navigation";
+import { CONCLUDED_PARTS } from "@/config/roadmap";
 import { useSidebar } from "@/hooks/useSidebar";
 import { cn } from "@/utils/cn";
 
@@ -42,7 +43,7 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
 function SidebarFooter() {
   return (
     <footer className="border-t border-line px-4 py-3 text-xs text-fg-muted">
-      {APP_NAME} · v{APP_VERSION} · Parte 1 de {APP_TOTAL_PARTS}
+      {APP_NAME} · v{APP_VERSION} · {CONCLUDED_PARTS} de {APP_TOTAL_PARTS} partes concluídas
     </footer>
   );
 }

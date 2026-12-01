@@ -32,9 +32,10 @@ export function PagePlaceholderPage({ item }: { item: NavItem }) {
           Prevista para a Parte {item.availableFrom} de {APP_TOTAL_PARTS}
         </Badge>
         <p className="max-w-lg text-sm leading-relaxed text-fg-muted">
-          A Parte 1 entregou a fundação: arquitetura, navegação e identidade
-          visual. Esta seção será implementada de fato na parte indicada do plano
-          — sem dados simulados. O detalhamento está em{" "}
+          As Partes 1 e 2 entregaram a fundação e o banco de dados: arquitetura,
+          navegação, identidade visual e schema com RLS. Esta seção será
+          implementada de fato na parte indicada do plano — sem dados simulados.
+          O detalhamento está em{" "}
           <code className="rounded bg-bg-elev px-1 py-0.5 text-xs">docs/ROADMAP.md</code>.
         </p>
         <Link to="/dashboard" className={buttonClasses("secondary", "md")}>
