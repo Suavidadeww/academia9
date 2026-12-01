@@ -24,7 +24,7 @@ export const ROADMAP: RoadmapPart[] = [
     titulo: "Banco de dados Supabase",
     resumo:
       "Schema completo, migrations, políticas RLS e cadastro das categorias profissionais.",
-    status: "planejada",
+    status: "concluida",
   },
   {
     numero: 3,

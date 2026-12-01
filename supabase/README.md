@@ -1,52 +1,106 @@
 # Supabase — banco de dados, autenticação e storage
 
-Na Parte 1 este diretório documenta a preparação. As migrations reais são
-criadas na **Parte 2** (banco de dados).
+Parte 2 concluída: o schema da plataforma está versionado em
+`supabase/migrations/`, com Row Level Security ativa em todas as tabelas e
+seed das 10 categorias profissionais. O cliente frontend continua em
+`src/services/supabase/client.ts`, usando apenas a **anon key** (pública,
+protegida pela RLS).
 
 ## Estado atual
 
-- Cliente frontend configurado em `src/services/supabase/client.ts` usando
-  apenas a **anon key** (pública, protegida por RLS).
-- Credenciais em `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` (ver
-  `.env.example`).
-- `supabase/migrations/` reservada para os arquivos SQL da Parte 2.
+- 6 migrations idempotentes cobrindo `categories`, `courses`, `modules`,
+  `lessons` e `notes`, com RLS, índices e triggers.
+- Seed das 10 categorias profissionais (slugs espelham `CategorySlug` em
+  `src/types/domain.ts`).
+- `exercises`, `attempts`, `learning_events`, `interview_sessions`,
+  `ai_settings` e `trash` continuam planejados (Partes 6 a 10).
+- Autenticação na UI entra na Parte 3; o banco já exige sessão válida
+  (`authenticated`) para qualquer acesso.
 
-## Schema planejado (PROPOSTA — Parte 2)
+## Como aplicar as migrations
 
-Hierarquia de conteúdo: **Curso → Categoria → Módulos → Aulas → Conteúdo
-escrito → Anotações → Exercícios → Conclusão**.
+### Caminho A — SQL Editor (recomendado para a primeira aplicação)
 
-| Tabela (prevista) | Responsabilidade |
-| --- | --- |
-| `categories` | Categorias profissionais (gerência, supervisão, liderança, ...) |
-| `courses` | Cursos (gerados por IA ou manuais), com categoria |
-| `modules` | Módulos de cada curso, com ordem |
-| `lessons` | Aulas em texto (Markdown), com ordem |
-| `notes` | Anotações pessoais do usuário |
-| `exercises` / `attempts` | Exercícios, avaliações e tentativas |
-| `learning_events` | Histórico de aprendizagem e progresso |
-| `interview_sessions` | Sessões do simulador de entrevistas |
-| `ai_settings` | Chaves Gemini/Groq **criptografadas** (AES-GCM com `MASTER_KEY`) |
-| `trash` | Lixeira lógica (conteúdo excluído restaurável) |
+1. Abra o projeto em supabase.com → **SQL Editor** → **New query**.
+2. Cole e execute os arquivos **nesta ordem**, um por vez:
+   `0001_helpers.sql`, `0002_categories.sql`, `0003_courses.sql`,
+   `0004_modules.sql`, `0005_lessons.sql`, `0006_notes.sql`.
+3. Verificação rápida: rode `select count(*) from public.categories;` — o
+   resultado deve ser **10**.
+
+### Caminho B — Supabase CLI
+
+```bash
+supabase link --project-ref <project_ref>
+supabase db push
+```
+
+Todas as migrations são idempotentes (`create table if not exists`,
+`drop policy if exists` antes de cada política, seed com
+`on conflict do nothing`): reexecutar não duplica dados nem quebra.
+
+## Schema final (Parte 2)
+
+Hierarquia de conteúdo: **Curso → Módulos → Aulas (conteúdo escrito) →
+Anotações**, com `courses.category_id` apontando para o catálogo global de
+`categories`.
+
+| Tabela | Responsabilidade | Colunas principais |
+| --- | --- | --- |
+| `categories` | Catálogo global das 10 categorias profissionais (seed) | `id`, `slug` (único), `label`, `created_at` |
+| `courses` | Cursos do usuário, com categoria opcional | `id`, `user_id`, `category_id`, `title`, `description`, `created_at`, `updated_at`, `deleted_at` |
+| `modules` | Módulos de cada curso, com ordem | `id`, `user_id`, `course_id`, `title`, `position`, `created_at`, `deleted_at` |
+| `lessons` | Aulas em Markdown (`content_md`), com ordem | `id`, `user_id`, `module_id`, `title`, `content_md`, `position`, `created_at`, `deleted_at` |
+| `notes` | Anotações livres ou vinculadas a uma aula | `id`, `user_id`, `lesson_id` (nulo = livre), `body`, `created_at`, `updated_at`, `deleted_at` |
+
+Detalhes de integridade:
+
+- Toda tabela de usuário tem `user_id uuid not null default auth.uid()`
+  com FK para `auth.users (id) on delete cascade`.
+- **FK composta** `(course_id, user_id)` em `modules` e `(module_id, user_id)`
+  em `lessons`: o banco garante que o dono do filho é o dono do pai — um
+  cliente malicioso não consegue anexar conteúdo a curso alheio.
+- Excluir um curso remove módulos, aulas e notas vinculadas em cascata.
+  Excluir uma aula remove apenas as notas dela (notas livres permanecem).
+- `deleted_at` reserva a exclusão lógica da lixeira (Parte 10); enquanto
+  nulo, o registro está ativo.
+- Triggers `set_updated_at` mantêm `updated_at` em `courses` e `notes`.
+- Constraints de forma: títulos entre 1 e 200 caracteres, `position >= 1`,
+  descrição até 2000 caracteres.
+
+## Row Level Security
+
+RLS habilitada nas 5 tabelas. Padrão do dono (tabelas de usuário):
+
+```sql
+create policy courses_owner_all
+  on public.courses
+  for all
+  to authenticated
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+```
+
+- `categories` é catálogo global: apenas `select` para `authenticated`;
+  escrita fica reservada a seeds/migrations (ou service_role, que bypassa RLS).
+- **Sem sessão válida** (role anon): nenhuma linha é retornada e nenhuma
+  escrita é aceita — é isso que torna a anon key pública por design.
+- `revoke all ... from anon` por tabela é defesa extra em camada, além da RLS.
+- Comportamento validado em PostgreSQL real (18/18 testes: bloqueio de anon,
+  isolamento entre usuários, FK composta, cascade, triggers e seed).
 
 ## Convenções de migrations
 
 - Arquivos numerados: `0001_<tema>.sql`, `0002_<tema>.sql`, ...
 - Toda tabela de usuário inclui `user_id uuid not null default auth.uid()`.
-- **RLS habilitada em todas as tabelas**; padrão de política:
-
-```sql
-alter table courses enable row level security;
-
-create policy "Dono acessa os proprios cursos"
-  on courses
-  for all
-  using (auth.uid() = user_id)
-  with check (auth.uid() = user_id);
-```
+- RLS habilitada em todas as tabelas; política padrão do dono (acima).
+- Migrations idempotentes: `if not exists`, `drop policy if exists`,
+  `on conflict do nothing`.
 
 ## Segurança
 
 - A `service_role key` nunca vai para o navegador; se alguma Function precisar
   de acesso administrativo, a chave fica como segredo na Cloudflare.
-- Chaves de IA nunca em texto puro: criptografia do lado do servidor.
+- Chaves de IA nunca em texto puro: criptografia do lado do servidor
+  (AES-GCM com `MASTER_KEY` — Parte 10).
+- Regras completas em [SEGURANCA.md](../docs/SEGURANCA.md), seções 4 e 6.

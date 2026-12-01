@@ -22,6 +22,11 @@ import { CATEGORY_LABELS } from "@/types/domain";
 import { cn } from "@/utils/cn";
 
 const CATEGORIES = Object.entries(CATEGORY_LABELS);
+const CONCLUDED_PARTS = ROADMAP.filter((part) => part.status === "concluida").length;
+const HERO_BADGE =
+  CONCLUDED_PARTS === 1
+    ? `Parte 1 de ${APP_TOTAL_PARTS} concluída`
+    : `Partes 1–${CONCLUDED_PARTS} de ${APP_TOTAL_PARTS} concluídas`;
 
 function StatusRow({
   icon: Icon,
@@ -58,9 +63,7 @@ export function DashboardPage() {
     <div className="space-y-8">
       {/* Apresentação */}
       <section className="animate-rise">
-        <Badge variant="primary">
-          Parte 1 de {APP_TOTAL_PARTS} — fundação concluída
-        </Badge>
+        <Badge variant="primary">{HERO_BADGE}</Badge>
         <h1 className="mt-4 text-2xl font-bold text-fg sm:text-3xl">
           Bem-vindo à {APP_NAME}
         </h1>
@@ -123,8 +126,8 @@ export function DashboardPage() {
             label="Banco de dados"
             detail={
               env.isSupabaseConfigured
-                ? "Credenciais públicas carregadas do .env (anon key protegida por RLS)."
-                : "Aguardando credenciais em .env — copie .env.example para .env."
+                ? "Credenciais ativas — schema da Parte 2 versionado em supabase/migrations com RLS em todas as tabelas."
+                : "Aguardando credenciais — preencha .env a partir de .env.example e aplique as migrations de supabase/migrations."
             }
             badge={
               env.isSupabaseConfigured ? (
@@ -153,7 +156,10 @@ export function DashboardPage() {
         <Card className="overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-4">
             <h2 className="text-base font-semibold text-fg">Plano de desenvolvimento</h2>
-            <Badge variant="primary">1 de {APP_TOTAL_PARTS} concluída</Badge>
+            <Badge variant="primary">
+              {CONCLUDED_PARTS} de {APP_TOTAL_PARTS} concluída
+              {CONCLUDED_PARTS > 1 ? "s" : ""}
+            </Badge>
           </div>
           <ol className="divide-y divide-line border-t border-line">
             {ROADMAP.map((part) => (
@@ -192,8 +198,8 @@ export function DashboardPage() {
             Categorias profissionais previstas
           </h2>
           <p className="mt-1 text-sm text-fg-muted">
-            Estrutura definida na Parte 1; o cadastro real no banco de dados
-            acontece na Parte 2.
+            Cadastradas no banco pela migration de seed da Parte 2
+            (tabela categories com RLS); a associação a cursos entra na Parte 4.
           </p>
           <ul className="mt-4 flex flex-wrap gap-2">
             {CATEGORIES.map(([slug, label]) => (

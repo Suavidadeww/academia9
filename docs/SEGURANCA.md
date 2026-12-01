@@ -41,21 +41,27 @@ Regras fixas já refletidas no repositório:
 ## 4. Acesso ao Supabase e Row Level Security
 
 - O navegador fala com o Supabase apenas com a anon key; a documentação oficial do Supabase descreve que a API opera em conjunto com a Row Level Security do PostgreSQL (https://supabase.com/docs/guides/api).
-- Política padrão planejada (Parte 2, detalhamento PROPOSTA): o usuário só enxerga e manipula os próprios dados, via comparação com `auth.uid()` nas políticas de cada tabela (por exemplo, linhas cuja coluna de usuário corresponde à sessão autenticada).
+- Política padrão implementada (Parte 2): o usuário só enxerga e manipula os próprios dados, via comparação com `auth.uid()` nas políticas de cada tabela (por exemplo, linhas cuja coluna de usuário corresponde à sessão autenticada).
 - Sem uma sessão válida, a anon key não deve ler nem escrever nada: é isso que torna seguro expô-la no frontend.
 - `SUPABASE_SERVICE_ROLE_KEY` (que bypassa a RLS) fica apenas no servidor, para operações administrativas pontuais dentro de uma Function, se existirem.
-- Exemplo do padrão de política previsto (PROPOSTA — nomes de tabelas e colunas serão definidos nas migrations da Parte 2), usando a tabela de cursos como ilustração:
+- Exemplo do padrão aplicado (migration 0003, tabela de cursos como ilustração):
 
 ```sql
-alter table cursos enable row level security;
+alter table public.courses enable row level security;
 
-create policy "usuario_gerencia_proprias_linhas" on cursos
+create policy courses_owner_all on public.courses
   for all
+  to authenticated
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
 ```
 
-- Estado atual: `supabase/migrations/` está vazia; as políticas de RLS nascerão junto com o schema na Parte 2 e serão documentadas no `README.md` de `supabase/`.
+- Estado atual (Parte 2 concluída): políticas de RLS criadas nas migrations de
+  `supabase/migrations/` para `categories`, `courses`, `modules`, `lessons` e
+  `notes`, documentadas no `README.md` de `supabase/`. Comportamento validado
+  em PostgreSQL real: sem sessão válida nenhuma leitura nem escrita é aceita;
+  usuários autenticados só alcançam as próprias linhas. Tabelas das Partes 6
+  a 10 receberão o mesmo padrão ao nascerem.
 
 ## 5. Pages Functions como camada de servidor
 

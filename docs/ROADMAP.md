@@ -1,19 +1,20 @@
 # Roadmap — ACADEMIA 9
 
-Este documento organiza o desenvolvimento da plataforma em 12 partes. A Parte 1 está concluída; o detalhamento das Partes 2 a 12 é PROPOSTA — objetivo, escopo e critérios podem ser ajustados pelo dono do projeto antes de cada parte iniciar. A stack técnica é não negociável (ver ARQUITETURA.md) e não faz parte do que pode ser ajustado. Documentos relacionados: [ARQUITETURA.md](ARQUITETURA.md), [SEGURANCA.md](SEGURANCA.md) e [DEPLOY.md](DEPLOY.md).
+Este documento organiza o desenvolvimento da plataforma em 12 partes. As Partes 1 e 2 estão concluídas; o detalhamento das Partes 3 a 12 é PROPOSTA — objetivo, escopo e critérios podem ser ajustados pelo dono do projeto antes de cada parte iniciar. A stack técnica é não negociável (ver ARQUITETURA.md) e não faz parte do que pode ser ajustado. Documentos relacionados: [ARQUITETURA.md](ARQUITETURA.md), [SEGURANCA.md](SEGURANCA.md) e [DEPLOY.md](DEPLOY.md).
 
 ## 1. Status atual
 
-- Parte 1 de 12: concluída (fundação, arquitetura, identidade visual e infraestrutura).
-- Partes 2 a 12: planejadas, com detalhamento em nível de PROPOSTA (aberto a ajuste do dono).
+- Partes 1 e 2 de 12: concluídas (fundação/arquitetura e banco de dados Supabase).
+- Partes 3 a 12: planejadas, com detalhamento em nível de PROPOSTA (aberto a ajuste do dono).
 - Cada parte fechada corresponde a um conjunto de commits por etapa e a deploys automáticos a cada push na `main` (ver DEPLOY.md).
+- O projeto já está publicado em produção na Cloudflare Pages (`academia9.pages.dev`).
 
 ## 2. Visão geral das 12 partes
 
 | Parte | Tema                                                        | Status                |
 | ----- | ------------------------------------------------------------- | ---------------------- |
 | 1     | Fundação, arquitetura e infraestrutura                        | Concluída              |
-| 2     | Banco de dados Supabase (schema, migrations, RLS, categorias) | Planejada — PROPOSTA   |
+| 2     | Banco de dados Supabase (schema, migrations, RLS, categorias) | Concluída              |
 | 3     | Autenticação e controle de acesso                             | Planejada — PROPOSTA   |
 | 4     | Cursos, biblioteca e importação de materiais                  | Planejada — PROPOSTA   |
 | 5     | Leitor de aulas e anotações                                   | Planejada — PROPOSTA   |
@@ -44,18 +45,21 @@ Este documento organiza o desenvolvimento da plataforma em 12 partes. A Parte 1 
 - **O que NÃO entrou:** banco de dados real em uso, autenticação, qualquer funcionalidade de IA, conteúdo de cursos.
 - **Critérios de conclusão (atendidos):** `npm run build` verde com os dois typechecks; rotas navegáveis com placeholders honestos; `/api/health` funcional; headers de segurança ativos; estrutura e convenções documentadas.
 
-## 4. Parte 2 — Banco de dados Supabase (PROPOSTA)
+## 4. Parte 2 — Banco de dados Supabase (concluída)
 
 - **Objetivo:** criar o schema PostgreSQL versionado com migrations e Row Level Security, alinhado aos contratos de `src/types/domain.ts`.
-- **O que entra:**
+- **Escopo entregue:**
 
-  - migrations iniciais cobrindo cursos, categorias, módulos, aulas, conteúdo e anotações;
-  - seeds das 10 categorias profissionais: Gerência, Encarregado, Supervisão, Liderança, Gestão comercial, Gestão de estoque, Recursos humanos, Comunicação, Gestão de pessoas, Desenvolvimento profissional;
-  - políticas de RLS em todas as tabelas (usuário só acessa os próprios dados via `auth.uid()`);
-  - atualização do `supabase/README.md` com o schema final e a convenção de migrations aplicada.
+  - 6 migrations idempotentes (`supabase/migrations/0001` a `0006`) cobrindo categorias, cursos, módulos, aulas (conteúdo em Markdown) e anotações;
+  - seed das 10 categorias profissionais: Gerência, Encarregado, Supervisão, Liderança, Gestão comercial, Gestão de estoque, Recursos humanos, Comunicação, Gestão de pessoas, Desenvolvimento profissional;
+  - políticas de RLS em todas as tabelas (usuário só acessa os próprios dados via `auth.uid()`; sem sessão válida nada é legível nem escrevível);
+  - FK composta garantindo que o dono de módulos/aulas é o dono do curso; exclusão em cascata; triggers de `updated_at`; índices de consulta;
+  - `deleted_at` nas tabelas de conteúdo, reservando a exclusão lógica da lixeira (Parte 10);
+  - schema validado em PostgreSQL real com stub do ambiente Supabase (18/18 testes: bloqueio de anon, isolamento entre usuários, FK composta, cascade, triggers e seed);
+  - `supabase/README.md` atualizado com schema final e instruções de aplicação (SQL Editor e CLI).
 
-- **O que NÃO entra:** telas de CRUD (Parte 4), autenticação na UI (Parte 3), exercícios e IA.
-- **Critérios de conclusão:** migrations aplicáveis em projeto Supabase limpo; RLS ativa em todas as tabelas (leitura negada sem sessão válida); typechecks e build verdes; documentação do `supabase/` coerente com o schema aplicado.
+- **O que NÃO entrou:** telas de CRUD (Parte 4), autenticação na UI (Parte 3), exercícios e IA.
+- **Critérios de conclusão (atendidos):** migrations aplicáveis em projeto Supabase limpo (validado e idempotente); RLS ativa em todas as tabelas (leitura negada sem sessão válida, comprovada nos testes); typechecks e build verdes; documentação do `supabase/` coerente com o schema aplicado.
 
 ## 5. Parte 3 — Autenticação e controle de acesso (PROPOSTA)
 
