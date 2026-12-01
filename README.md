@@ -40,7 +40,7 @@ academia9/
 │                              # manifest.webmanifest, favicon.svg, icons/
 ├─ functions/                  # Cloudflare Pages Functions (/api/health)
 ├─ supabase/                   # Schema planejado, RLS e convenções (Parte 2)
-├─ scripts/                    # gerar_icones.py (ícones PWA) e publicar_cloudflare.sh (deploy)
+├─ scripts/                    # publicar_cloudflare.sh (deploy direto com wrangler)
 ├─ docs/                       # ARQUITETURA, SEGURANCA, DEPLOY, ROADMAP
 └─ src/
    ├─ components/              # ui/ (Button, Card, Input, ...) + ErrorBoundary
@@ -127,6 +127,6 @@ as variáveis de ambiente. Alternativa sem Git: `npm run deploy` com
 - Estrutura de pastas por responsabilidade, componentes UI reutilizáveis,
   layout responsivo e rotas mapeadas para as 14 páginas previstas.
 - Functions com `/api/health` e middleware de segurança.
-- PWA preparado (manifest + ícones gerados).
+- PWA preparado (manifest + ícones SVG).
 - Pendências para as próximas partes: credenciais Supabase, projeto Cloudflare
   Pages e segredos — instruções em `docs/DEPLOY.md`.
