@@ -1,0 +1,25 @@
+{
+  "name": "ACADEMIA 9",
+  "short_name": "Academia 9",
+  "description": "Plataforma pessoal de formação profissional com IA, baseada em conteúdo escrito.",
+  "lang": "pt-BR",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#09090D",
+  "theme_color": "#09090D",
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}

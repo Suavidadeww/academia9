@@ -1,0 +1,21 @@
+# Dependências
+node_modules/
+
+# Builds
+dist/
+.wrangler/
+
+# Variáveis de ambiente (nunca commitar credenciais)
+.env
+.env.*
+!.env.example
+
+# Sistema / editor
+.DS_Store
+*.log
+.idea/
+.vscode/
+
+# Diversos
+*.tsbuildinfo
+dev-dist/

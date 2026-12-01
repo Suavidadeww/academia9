@@ -1,0 +1,38 @@
+{
+  "name": "academia9",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "ACADEMIA 9 — Plataforma pessoal de formação profissional com IA",
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "typecheck:functions": "tsc -p tsconfig.functions.json --noEmit",
+    "build": "npm run typecheck && npm run typecheck:functions && vite build",
+    "preview": "vite preview",
+    "cfdev": "npm run build && wrangler pages dev dist",
+    "deploy": "npm run build && wrangler pages deploy"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
+    "lucide-react": "^1.84.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router": "^7.18.7"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261129.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^24.19.4",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^5.2.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8",
+    "wrangler": "^4.169.1"
+  }
+}

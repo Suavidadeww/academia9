@@ -1,0 +1,12 @@
+# Configuração do projeto no Cloudflare Pages.
+# A publicação ocorre via integração Git (GitHub -> Cloudflare Pages).
+name = "academia9"
+compatibility_date = "2025-09-01"
+pages_build_output_dir = "dist"
+
+# Segredos (futuro — NÃO colocar valores aqui):
+#   MASTER_KEY                 -> chave mestra para criptografar as chaves de IA (Gemini/Groq)
+#                                 armazenadas pelo usuário. Definir com:
+#                                 npx wrangler pages secret put MASTER_KEY
+#   SUPABASE_SERVICE_ROLE_KEY  -> apenas se alguma Function precisar de acesso
+#                                 administrativo ao Supabase (nunca no frontend).
