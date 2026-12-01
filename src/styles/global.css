@@ -1,0 +1,99 @@
+@import "tailwindcss";
+
+/* ============================================================
+   ACADEMIA 9 — Identidade visual global (Parte 1)
+   Paleta oficial e tokens do tema (Tailwind CSS v4 @theme).
+   ============================================================ */
+
+@theme {
+  /* Preto principal (fundo) */
+  --color-bg: #09090D;
+  /* Preto secundário (superfícies elevadas) */
+  --color-bg-elev: #121218;
+  /* Superfícies (cards) */
+  --color-surface: #19151F;
+  /* Texto principal */
+  --color-fg: #FFFFFF;
+  /* Texto secundário */
+  --color-fg-muted: #A1A1AA;
+  /* Roxo neon (elementos importantes) */
+  --color-primary: #A855F7;
+  /* Roxo luminoso (estados ativos/hover) */
+  --color-primary-lume: #B66CFF;
+  /* Bordas finas e elegantes */
+  --color-line: rgba(255, 255, 255, 0.08);
+  /* Borda roxa discreta (destaque) */
+  --color-line-primary: rgba(168, 85, 247, 0.32);
+
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    Roboto, sans-serif;
+
+  /* Brilhos roxos discretos */
+  --shadow-glow: 0 0 24px rgba(168, 85, 247, 0.18);
+  --shadow-glow-sm: 0 0 12px rgba(168, 85, 247, 0.14);
+
+  --animate-rise: rise 0.45s ease-out both;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+
+  body {
+    @apply bg-bg font-sans text-fg antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply tracking-tight;
+  }
+
+  ::selection {
+    @apply bg-primary/30 text-white;
+  }
+
+  :focus-visible {
+    @apply outline-none ring-2 ring-primary/70 ring-offset-2 ring-offset-bg;
+  }
+
+  /* Barra de rolagem discreta, na paleta do app */
+  * {
+    scrollbar-color: rgba(168, 85, 247, 0.28) transparent;
+  }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    border-radius: 8px;
+    background: rgba(168, 85, 247, 0.28);
+  }
+}
+
+/* Acessibilidade: respeitar preferência por menos movimento */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
