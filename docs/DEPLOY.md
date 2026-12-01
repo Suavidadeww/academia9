@@ -1,0 +1,146 @@
+# Deploy — ACADEMIA 9
+
+Este documento descreve os passos concretos para publicar o projeto: GitHub (versionamento), Supabase (banco, Auth e Storage) e Cloudflare Pages (hospedagem e deploy automático). Documentos relacionados: [ARQUITETURA.md](ARQUITETURA.md), [SEGURANCA.md](SEGURANCA.md) e [ROADMAP.md](ROADMAP.md).
+
+## 1. Pré-requisitos
+
+- Contas criadas em: GitHub, Cloudflare e Supabase.
+- Node.js >= 20.19 instalado localmente (recomendado a versão 22; `.nvmrc` do projeto está fixado em 22).
+- Git configurado localmente (`user.name` e `user.email`).
+- Estado atual: Parte 1 concluída (fundação, arquitetura, identidade visual e infraestrutura).
+
+## 2. Ordem geral dos passos
+
+1. ✅ Concluído — o código já está publicado no GitHub (`Suavidadeww/academia9`, branch `main`).
+2. Criar o projeto no Supabase e copiar URL e anon key.
+3. Criar o projeto no Cloudflare Pages conectado ao repositório, definir variáveis e fazer o primeiro deploy.
+4. Preparar o ambiente de desenvolvimento local.
+5. Adotar o fluxo de atualização contínua.
+
+Observação: criar o Supabase antes de configurar as variáveis no Cloudflare evita editar o ambiente duas vezes.
+
+## 3. Passo 1 — GitHub (✅ concluído)
+
+- O código da Parte 1 já está publicado em
+  [github.com/Suavidadeww/academia9](https://github.com/Suavidadeww/academia9),
+  branch `main`, em commits organizados por etapa.
+- Para clonar localmente:
+
+```bash
+git clone https://github.com/Suavidadeww/academia9.git
+cd academia9
+```
+
+- Atualizações futuras seguem o fluxo da seção 7 (alterar, build local, commit,
+  push) — cada push na `main` dispara o deploy no Cloudflare Pages.
+
+## 4. Passo 2 — Supabase
+
+- Criar um projeto no painel do Supabase (região de preferência do dono).
+- Copiar as credenciais do projeto. Conforme a documentação oficial, a URL do projeto aparece na seção Integrations > Data API e as chaves de API em Settings > API Keys (https://supabase.com/docs/guides/api).
+- Usar a anon key para `VITE_SUPABASE_ANON_KEY` — nunca a service_role key. A anon key é pública por design e a proteção real é a Row Level Security.
+- Preencher o `.env` local a partir do `.env.example` com a URL e a anon key; os mesmos valores serão cadastrados no Cloudflare no passo 3.
+- Migrations: nada para executar agora — `supabase/migrations/` está vazia e o schema entra na Parte 2 do roadmap.
+
+## 5. Passo 3 — Cloudflare Pages
+
+- No painel da Cloudflare, entrar em Workers & Pages > Create application > Pages > Connect to Git e selecionar o repositório `academia9`.
+- Build settings (preset React (Vite), ou preenchimento manual com os mesmos valores):
+
+  - Build command: `npm run build`
+  - Build output directory: `dist`
+
+  Esses são os valores do preset React (Vite) na documentação oficial do Cloudflare Pages (https://developers.cloudflare.com/pages/configuration/build-configuration/).
+
+- Environment variables (aplicar a Production e a Preview):
+
+  | Variável                 | Valor                          | Tipo                         |
+  | ------------------------ | ------------------------------ | ----------------------------- |
+  | `NODE_VERSION`           | `22`                           | Variável (plain text)         |
+  | `VITE_SUPABASE_URL`      | URL copiada do Supabase        | Variável (plain text)         |
+  | `VITE_SUPABASE_ANON_KEY` | Anon key copiada do Supabase   | Variável (plain text)         |
+
+- As duas variáveis `VITE_` são cadastradas como variáveis comuns (não segredos): são públicas por design e ficam no bundle do frontend; a proteção dos dados é a RLS do Supabase.
+- Segredos futuros — criar somente quando as partes correspondentes entrarem:
+
+  - `MASTER_KEY`: quando a criptografia das chaves de IA for implementada (Partes 7 e 10).
+  - `SUPABASE_SERVICE_ROLE_KEY`: somente se alguma Function precisar de acesso administrativo ao Supabase.
+
+  Duas formas de criar cada Secret:
+
+  - Dashboard: Settings > Environment variables > Add, escolhendo o tipo Secret; ou
+  - Linha de comando: `npx wrangler pages secret put MASTER_KEY` (convenção registrada no `wrangler.toml` do projeto).
+
+- Salvar e executar o primeiro deploy. A integração Git do Cloudflare Pages roda o build automaticamente a cada push na `main`.
+
+### 5.1 Caminho B — Deploy direto com wrangler (sem integração Git)
+
+Alternativa quando não houver integração com o GitHub, ou para publicar imediatamente sem conectar repositório. Requer um token de API da Cloudflare com permissão **Cloudflare Pages: Edit** (criado em `dash.cloudflare.com` > ícone do usuário > **My Profile** > **API Tokens**).
+
+```bash
+# no terminal local, com o token apenas no ambiente (nunca commitado):
+export CLOUDFLARE_API_TOKEN=...
+npm run deploy                     # build completo + wrangler pages deploy
+```
+
+- O script `scripts/publicar_cloudflare.sh` faz o mesmo, com verificação prévia do token e mensagens de orientação.
+- O projeto é criado no primeiro deploy com o nome `academia9` (definido no `wrangler.toml`); o endereço fica em `academia9.pages.dev`. Em contas com múltiplas contas/domínios, definir também `CLOUDFLARE_ACCOUNT_ID`.
+- As variáveis `VITE_` e o `NODE_VERSION` continuam necessários: cadastrá-las no painel (Settings > Environment variables) ou usar `npx wrangler pages deploy` com um arquivo `.env` local — o wrangler envia as variáveis `VITE_` do ambiente no momento do build.
+
+## 6. Passo 4 — Desenvolvimento local
+
+```bash
+npm install
+cp .env.example .env
+# preencher VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY com os valores do Supabase
+npm run dev
+```
+
+- Build local completo: `npm run build`. É exatamente o comando que o Cloudflare executa: `typecheck`, `typecheck:functions` e `vite build`, nesta ordem.
+- Testar as Functions localmente (opcional): `npm run cfdev` (build + `wrangler pages dev dist`) e abrir `/api/health` no navegador para validar a resposta.
+- Validação rápida do ambiente: Dashboard carregando, navegação desktop e mobile funcionando e rotas placeholder exibindo a parte prevista.
+
+## 7. Passo 5 — Fluxo de atualização
+
+- Cada parte do roadmap é uma sequência de commits por etapa (uma parte pode gerar vários commits, um por sub-entrega).
+- Deploy automático: todo push na `main` dispara build e publicação no Cloudflare Pages.
+- Rotina recomendada a cada etapa:
+
+  1. Alterar o código e rodar `npm run build` localmente (typechecks + build).
+  2. Revisar o diff (nenhum segredo no que será commitado).
+  3. Commit descritivo por etapa.
+  4. Push na `main` e acompanhar o deploy no painel do Cloudflare.
+
+- Se o build falhar no Cloudflare, a causa mais comum é o typecheck (o build inclui os dois) — corrigir localmente e repetir o fluxo.
+
+## 8. Roteamento e arquivos de infraestrutura (public/)
+
+- `_redirects`: regras de redirecionamento da SPA, já configuradas.
+- `_headers`: cabeçalhos de segurança aplicados às respostas (ver SEGURANCA.md, seção 7).
+- `_routes.json`: limita a invocação de Functions a `/api/*`, de modo que rotas estáticas não gerem invocação de Functions. Conforme a documentação oficial do Cloudflare Pages, esse arquivo controla quando as Functions são invocadas (listas `include`/`exclude`, com `exclude` tendo prioridade) e é gerado automaticamente quando existe um diretório de Functions (https://developers.cloudflare.com/pages/functions/routing/).
+- Precedência: quando uma Function casa com a rota solicitada, regras de `_redirects` não são aplicadas a essa requisição — comportamento confirmado na documentação oficial do Cloudflare Pages (https://developers.cloudflare.com/pages/configuration/redirects/). Consequência prática: se uma rota `/api/...` precisar de redirect, isso deve ser feito na própria Function, não no `_redirects`.
+
+## 9. Solução de problemas
+
+| Sintoma                              | Causa provável                          | Ação                                                                  |
+| ------------------------------------ | ---------------------------------------- | ---------------------------------------------------------------------- |
+| Build falha no Cloudflare            | Typecheck falhou                         | Rodar `npm run build` local, corrigir os erros e repetir o push         |
+| Página em branco após o deploy       | Variáveis `VITE_` ausentes no ambiente   | Conferir as variáveis no Cloudflare Pages e refazer o deploy            |
+| `/api/health` responde 404           | `_routes.json` ou Function ausente       | Conferir `functions/api/health.ts` e o `include` do `_routes.json`      |
+| Erro de versão do Node no build      | `NODE_VERSION` ausente ou incorreta      | Definir `NODE_VERSION = 22` no ambiente do Cloudflare Pages             |
+| Supabase não responde no frontend    | URL ou anon key incorretas               | Revisar as credenciais no painel do Supabase e nos ambientes            |
+| Cabeçalhos de segurança ausentes     | `_headers` não presente no build         | Conferir se `public/_headers` está no repositório e no deploy           |
+
+## 10. Checklist pós-deploy (PROPOSTA)
+
+- [ ] Dashboard carrega e a navegação funciona no desktop e no mobile.
+- [ ] Rotas placeholder exibem a parte prevista e o 404 customizado funciona.
+- [ ] `/api/health` responde corretamente.
+- [ ] Cabeçalhos de segurança presentes na resposta HTTP.
+- [ ] Variáveis do ambiente conferidas (Production e Preview) quando houver mudança.
+
+## 11. Documentos relacionados
+
+- ARQUITETURA.md — estrutura de diretórios, scripts npm e variáveis de ambiente.
+- SEGURANCA.md — regras de segredos, RLS, criptografia e headers.
+- ROADMAP.md — o que cada parte entregará a cada push.
