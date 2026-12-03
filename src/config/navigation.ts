@@ -18,8 +18,8 @@ import {
 
 /**
  * Registro central de navegação: as 14 páginas previstas para a plataforma.
- * `availableFrom` indica a parte do plano em que a página será implementada
- * de fato (mapa detalhado em docs/ROADMAP.md — proposta ajustável).
+ * `availableFrom` indica a parte do plano em que a página foi/será
+ * implementada de fato (mapa detalhado em docs/ROADMAP.md).
  */
 export interface NavItem {
   id: string;
@@ -29,6 +29,19 @@ export interface NavItem {
   description: string;
   availableFrom: number;
 }
+
+/**
+ * Ids com página real já implementada. Usado por routes.tsx (escolha da
+ * página) e por AppLayout (supressão do selo "P<n>" do menu).
+ */
+export const PAGINAS_IMPLEMENTADAS = new Set<string>([
+  "dashboard",
+  "cursos",
+  "biblioteca",
+  "importar",
+  "leitor",
+  "anotacoes",
+]);
 
 export const NAV_ITEMS: NavItem[] = [
   {
