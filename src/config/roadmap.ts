@@ -38,14 +38,14 @@ export const ROADMAP: RoadmapPart[] = [
     titulo: "Cursos, biblioteca e importação",
     resumo:
       "CRUD de cursos, módulos e aulas; importação de PDF, DOCX, TXT e Markdown.",
-    status: "planejada",
+    status: "concluida",
   },
   {
     numero: 5,
     titulo: "Leitor de aulas e anotações",
     resumo:
       "Leitor tipográfico de conteúdo escrito e anotações vinculadas às aulas.",
-    status: "planejada",
+    status: "concluida",
   },
   {
     numero: 6,
