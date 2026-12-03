@@ -65,3 +65,32 @@ export interface Note {
   createdAt: string;
   updatedAt: string;
 }
+
+/** Formatos aceitos na importação de materiais (Parte 4). */
+export type MaterialFormat = "pdf" | "docx" | "txt" | "md";
+
+export interface Material {
+  id: string;
+  title: string;
+  /** Formato de origem do arquivo importado. */
+  format: MaterialFormat;
+  /** Tamanho do arquivo original, em bytes (informativo). */
+  sizeBytes: number;
+  /** Texto extraído do arquivo, pronto para leitura/estudo. */
+  contentMd: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Aula com a trilha completa de contexto (curso e módulo — Leitor, Parte 5). */
+export interface AulaNaTrilha {
+  aula: Lesson;
+  modulo: CourseModule;
+  curso: Course;
+}
+
+/** Estrutura aninhada usada pelas páginas de cursos e pelo Leitor. */
+export interface CursoComTrilha {
+  curso: Course;
+  modulos: (CourseModule & { aulas: Lesson[] })[];
+}

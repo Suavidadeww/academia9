@@ -1,7 +1,7 @@
 {
   "name": "academia9",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.5.0",
   "type": "module",
   "description": "ACADEMIA 9 — Plataforma pessoal de formação profissional com IA",
   "engines": {
@@ -19,6 +19,8 @@
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
     "lucide-react": "^1.84.0",
+    "mammoth": "^1.13.0",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router": "^7.18.7"
