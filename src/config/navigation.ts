@@ -41,6 +41,8 @@ export const PAGINAS_IMPLEMENTADAS = new Set<string>([
   "importar",
   "leitor",
   "anotacoes",
+  "exercicios",
+  "professor",
 ]);
 
 export const NAV_ITEMS: NavItem[] = [

@@ -52,14 +52,14 @@ export const ROADMAP: RoadmapPart[] = [
     titulo: "Exercícios, avaliações e progresso",
     resumo:
       "Atividades por aula, correção e acompanhamento do progresso de estudo.",
-    status: "planejada",
+    status: "concluida",
   },
   {
     numero: 7,
     titulo: "Professor particular com IA",
     resumo:
       "Tutoria conversacional com Gemini/Groq e chaves armazenadas de forma criptografada.",
-    status: "planejada",
+    status: "concluida",
   },
   {
     numero: 8,

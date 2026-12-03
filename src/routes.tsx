@@ -9,12 +9,14 @@ import { AnotacoesPage } from "@/pages/AnotacoesPage";
 import { BibliotecaPage } from "@/pages/BibliotecaPage";
 import { CursoDetalhePage } from "@/pages/CursoDetalhePage";
 import { DashboardPage } from "@/pages/DashboardPage";
+import { ExerciciosPage } from "@/pages/ExerciciosPage";
 import { ImportarPage } from "@/pages/ImportarPage";
 import { LeitorPage } from "@/pages/LeitorPage";
 import { LoginPage } from "@/pages/LoginPage";
 import { MeusCursosPage } from "@/pages/MeusCursosPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { PagePlaceholderPage } from "@/pages/PagePlaceholderPage";
+import { ProfessorPage } from "@/pages/ProfessorPage";
 
 /**
  * Guarda de rotas da Parte 3: bloqueia toda a área privada até existir
@@ -52,6 +54,8 @@ const PAGINAS: Record<string, ComponentType> = {
   importar: ImportarPage,
   leitor: LeitorPage,
   anotacoes: AnotacoesPage,
+  exercicios: ExerciciosPage,
+  professor: ProfessorPage,
 };
 
 /**
