@@ -6,9 +6,11 @@ preparar para funções de **gerente, encarregado, supervisor, coordenador e
 líder de equipe**: cursos gerados por IA, módulos e aulas organizados,
 anotações, exercícios, simulador de entrevistas e acompanhamento de progresso.
 
-Este repositório contém as **Partes 1 a 3 de 12** concluídas: fundação técnica
-e identidade visual, banco de dados Supabase (migrations + RLS) e autenticação
-com rotas protegidas. O plano completo está em [docs/ROADMAP.md](docs/ROADMAP.md).
+Este repositório contém as **Partes 1 a 5 de 12** concluídas: fundação técnica
+e identidade visual, banco de dados Supabase (migrations + RLS), autenticação
+com rotas protegidas, CRUD de cursos/módulos/aulas com importação de
+materiais (PDF, DOCX, TXT e Markdown) e leitor de aulas com anotações.
+O plano completo está em [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Stack oficial
 
@@ -20,7 +22,7 @@ com rotas protegidas. O plano completo está em [docs/ROADMAP.md](docs/ROADMAP.m
 | Backend | Cloudflare Pages Functions (`functions/`) |
 | Banco de dados | Supabase PostgreSQL |
 | Autenticação | Supabase Auth — e-mail/senha, sessão persistente e rotas protegidas |
-| Armazenamento | Supabase Storage (a implementar na Parte 4) |
+| Armazenamento | Sem Storage: o texto dos arquivos é extraído no navegador (pdfjs-dist + mammoth sob demanda) e só o texto é gravado |
 | IA futura | Google Gemini API + Groq API, chaves criptografadas |
 | Hospedagem | Cloudflare Pages |
 | Versionamento | GitHub |
@@ -39,19 +41,19 @@ academia9/
 ├─ public/                     # _headers, _redirects, _routes.json,
 │                              # manifest.webmanifest, favicon.svg, icons/
 ├─ functions/                  # Cloudflare Pages Functions (/api/health)
-├─ supabase/                   # Migrations versionadas, RLS e autenticação (Partes 2–3)
+├─ supabase/                   # 7 migrations versionadas, RLS e categorias
 ├─ scripts/                    # publicar_cloudflare.sh (deploy direto com wrangler)
 ├─ docs/                       # ARQUITETURA, SEGURANCA, DEPLOY, ROADMAP
 └─ src/
-   ├─ components/              # ui/ (Button, Card, Input, ...) + ErrorBoundary
+   ├─ components/              # ui/ (Button, Card, Modal, ConfirmDialog...), cursos/, leitor/, MarkdownView
    ├─ layouts/                 # AppLayout (sidebar desktop + drawer mobile)
-   ├─ pages/                   # LoginPage + Dashboard real + placeholders honestos
+   ├─ pages/                   # Login, Dashboard, Meus cursos, Curso detalhe, Biblioteca, Importar, Leitor, Anotações
    ├─ routes.tsx / App.tsx / main.tsx
    ├─ config/                  # app, env, navigation, roadmap
    ├─ hooks/                   # useSidebar, usePageTitle, useApiHealth
-   ├─ services/                # supabase/ (client) e api/ (Functions)
+   ├─ services/                # supabase/ (client, erros, categorias, cursos, materiais, anotacoes) e api/
    ├─ types/                   # domain.ts (contratos do conteúdo)
-   ├─ utils/                   # cn.ts
+   ├─ utils/                   # cn.ts, importacao.ts (extração), markdown.tsx (renderizador)
    ├─ contexts/                # SessaoContext (autenticação); integrations/ reservado
    └─ styles/global.css        # paleta ACADEMIA 9 em @theme
 ```
@@ -104,10 +106,15 @@ sem excesso de neon nem gradientes.
 - Segredos somente nas Cloudflare Pages Functions; nada de segredo em
   variáveis `VITE_`.
 - Acesso ao Supabase apenas com anon key protegida por políticas RLS
-  (implementadas na Parte 2 e validadas em PostgreSQL real).
+  (implementadas nas Partes 2 e 4 e validadas em PostgreSQL real).
 - Autenticação por e-mail/senha com rotas protegidas (`RequireAuth`) e logout
   com limpeza de estado (Parte 3); cadastro fechado a terceiros após criar a
   conta do dono.
+- Importação de materiais: validação de tipo e tamanho no cliente, limites
+  por formato, sanitização e cap de 500.000 caracteres; o arquivo original
+  nunca é enviado — apenas o texto extraído (Parte 4).
+- Conteúdo renderizado como nós React escapados, sem `innerHTML`
+  (renderizador de Markdown da Parte 5).
 - Chaves de IA (Gemini/Groq) criptografadas com `MASTER_KEY` mantida como
   segredo na Cloudflare (Parte 7).
 - Cabeçalhos de segurança em `public/_headers` e nas respostas `/api/*`.
@@ -123,15 +130,20 @@ Passo a passo completo (GitHub → Cloudflare Pages → Supabase) em
 `main` dispara build e deploy automáticos (build `npm run build`, saída
 `dist`, `NODE_VERSION=22`). Configuração do Supabase Auth: DEPLOY.md, seção 4.1.
 
-## Situação (Partes 1 a 3)
+## Situação (Partes 1 a 5)
 
 - Fundação React + Vite + TypeScript + Tailwind v4, componentes UI reutilizáveis,
   layout responsivo e rotas mapeadas para as 14 páginas previstas.
 - Functions com `/api/health` e middleware de segurança; PWA preparado
   (manifest + ícones SVG).
-- Banco de dados Supabase: 6 migrations com RLS, seed das categorias e
+- Banco de dados Supabase: 7 migrations com RLS, seed das categorias e
   integridade referencial (FK composta, cascade, triggers).
 - Autenticação: login/cadastro por e-mail/senha, contexto de sessão, rotas
   protegidas e logout — configuração do painel em `docs/DEPLOY.md`, seção 4.1.
-- Pendências operacionais: variáveis `VITE_` no Cloudflare (se ainda não
-  definidas) e ajustes do Auth no painel do Supabase (seção 4.1).
+- Parte 4: CRUD de cursos, módulos e aulas com confirmação de exclusão,
+  associação às categorias profissionais, Biblioteca com busca e importação
+  de PDF/DOCX/TXT/Markdown com extração de texto no navegador.
+- Parte 5: Leitor de aulas tipográfico com navegação entre aulas e painel de
+  anotações por aula; página Anotações com notas livres e vinculadas.
+- Pendências operacionais: executar a migration `0007_materials.sql` no
+  Supabase (se ainda não aplicada) — ver `docs/DEPLOY.md`, seção 4.

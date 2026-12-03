@@ -66,6 +66,11 @@ create policy courses_owner_all on public.courses
   `RequireAuth` (sessão do Supabase Auth); visitante não chega a carregar
   nenhuma tela de dados. A guarda de rotas é conveniência de UX — a barreira
   real dos dados continua sendo a RLS, que vale para qualquer cliente.
+- Estado atual (Partes 4 e 5 concluídas): as páginas de cursos, biblioteca,
+  importação, leitor e anotações consomem o banco somente pela anon key com
+  as políticas do dono (`courses_owner_all`, `modules_owner_all`,
+  `lessons_owner_all`, `materials_owner_all`, `notes_owner_all`). A migration
+  `0007_materials.sql` aplica o mesmo padrão à nova tabela `materials`.
 - Recomendação single user (Parte 3): com a conta do dono criada, desativar
   "Allow new users to sign up" no provedor de e-mail do Supabase para impedir
   cadastros de terceiros.
@@ -129,14 +134,15 @@ Aplicados via `public/_headers`, servidos pela infraestrutura do Cloudflare Page
 
 | Risco                                        | Quando entra | Mitigação planejada                                                                                       |
 | -------------------------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------- |
-| Importação de PDF, DOCX, TXT e Markdown      | Parte 4      | Validar tamanho e tipo (extensão/MIME), definir limites por arquivo, sanitizar o texto extraído; parsing com limite de memória |
+| Importação de PDF, DOCX, TXT e Markdown      | Parte 4      | **Implementada na Parte 4:** validação de extensão e MIME no cliente, limites por formato (5 MB TXT/MD, 15 MB PDF/DOCX), cap de 500.000 caracteres (reforçado por constraint no banco), sanitização do texto (quebras normalizadas, caracteres de controle removidos) e extração com bibliotecas especializadas (pdfjs-dist e mammoth) carregadas sob demanda — ver `src/utils/importacao.ts` |
 | Custo das APIs de IA (Gemini/Groq)           | Partes 7 e 11| Limites de uso configuráveis pelo dono, estimativa antes de operações longas, acompanhamento de consumo     |
 | Abuso das rotas `/api`                       | Partes 7 e 11| Rate limiting por sessão nas Functions (desenho PROPOSTA) e backoff no cliente                            |
 | Prompt injection via conteúdo importado      | Parte 7      | Separar claramente o conteúdo do usuário das instruções do modelo; nunca executar instruções vindas do texto |
 | Vazamento de chave de IA                     | Parte 10     | Criptografia AES-GCM + `MASTER_KEY`; rotação de chave na UI; revogação da chave no provedor                 |
 | Perda da `MASTER_KEY`                        | Parte 10     | Procedimento documentado de re-cadastro das chaves cifradas                                                 |
-| Upload abusivo ao Supabase Storage           | Parte 4      | Limites por arquivo e por total, checados na Function antes do Storage                                     |
+| Upload abusivo ao Supabase Storage           | Não aplicável| A Parte 4 não usa Storage: apenas o TEXTO extraído e validado é gravado na tabela `materials` (nenhum binário chega ao servidor) |
 | Regressão de headers ou de `_routes.json`    | Contínuo     | Checklist de segurança por release (seção 12) e inspeção do build                                           |
+| Conteúdo importado renderizado na UI         | Parte 4      | Markdown e textos são sempre nós React escapados — nenhuma chamada a `innerHTML` (ver `src/utils/markdown.tsx` e `MarkdownView`) |
 
 ## 11. Resumo: regra -> prática
 
@@ -145,7 +151,7 @@ Aplicados via `public/_headers`, servidos pela infraestrutura do Cloudflare Page
 | Nunca expor segredos no frontend             | Prefixo `VITE_` restrito a dados públicos; segredos só como Secrets na Cloudflare | Implementada (política) |
 | Nunca service_role no navegador              | `SUPABASE_SERVICE_ROLE_KEY` é Secret de servidor, definida apenas no futuro | Planejada             |
 | Separação config pública x privada           | `.env.example` versionado x segredos na Cloudflare; `.env` fora do Git   | Implementada                |
-| Supabase acessado só com anon key + RLS      | `client.ts` com anon key; políticas RLS criadas na Parte 2               | Parcialmente implementada   |
+| Supabase acessado só com anon key + RLS      | `client.ts` com anon key; políticas RLS criadas nas Partes 2 e 4         | Parcialmente implementada   |
 | Validação de dados nas Functions             | Middleware e validações por rota; nunca confiar no navegador             | Planejada                   |
 | Chaves de IA criptografadas com MASTER_KEY   | AES-GCM via WebCrypto nas Functions; só cifrado no banco                 | Planejada                   |
 | Headers de segurança                         | `public/_headers` com os quatro cabeçalhos da seção 7                    | Implementada                |
