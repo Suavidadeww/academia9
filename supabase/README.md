@@ -1,15 +1,15 @@
 # Supabase — banco de dados, autenticação e storage
 
-Parte 2 concluída: o schema da plataforma está versionado em
-`supabase/migrations/`, com Row Level Security ativa em todas as tabelas e
-seed das 10 categorias profissionais. O cliente frontend continua em
-`src/services/supabase/client.ts`, usando apenas a **anon key** (pública,
-protegida pela RLS).
+Partes 2 e 4 concluídas: o schema da plataforma está versionado em
+`supabase/migrations/`, com Row Level Security ativa em todas as tabelas,
+seed das 10 categorias profissionais e a tabela `materials` da Biblioteca.
+O cliente frontend continua em `src/services/supabase/client.ts`, usando
+apenas a **anon key** (pública, protegida pela RLS).
 
 ## Estado atual
 
-- 6 migrations idempotentes cobrindo `categories`, `courses`, `modules`,
-  `lessons` e `notes`, com RLS, índices e triggers.
+- 7 migrations idempotentes cobrindo `categories`, `courses`, `modules`,
+  `lessons`, `notes` e `materials`, com RLS, índices e triggers.
 - Seed das 10 categorias profissionais (slugs espelham `CategorySlug` em
   `src/types/domain.ts`).
 - `exercises`, `attempts`, `learning_events`, `interview_sessions`,
@@ -17,6 +17,8 @@ protegida pela RLS).
 - Autenticação implementada na Parte 3 (Supabase Auth, e-mail/senha): a UI
   exige sessão válida (`RequireAuth`) e o banco exige `authenticated` em toda
   escrita/leitura de usuário — duas camadas sobre o mesmo `auth.uid()`.
+- CRUD de cursos/módulos/aulas (Parte 4), Leitor e anotações (Parte 5) já
+  consomem estas tabelas pela camada de serviços em `src/services/supabase/`.
 
 ## Como aplicar as migrations
 
@@ -25,9 +27,13 @@ protegida pela RLS).
 1. Abra o projeto em supabase.com → **SQL Editor** → **New query**.
 2. Cole e execute os arquivos **nesta ordem**, um por vez:
    `0001_helpers.sql`, `0002_categories.sql`, `0003_courses.sql`,
-   `0004_modules.sql`, `0005_lessons.sql`, `0006_notes.sql`.
+   `0004_modules.sql`, `0005_lessons.sql`, `0006_notes.sql`,
+   `0007_materials.sql`.
 3. Verificação rápida: rode `select count(*) from public.categories;` — o
    resultado deve ser **10**.
+
+> Projeto já com as 6 primeiras aplicadas? Basta executar **apenas o
+> `0007_materials.sql`** — todas as migrations são idempotentes.
 
 ### Caminho B — Supabase CLI
 
@@ -40,11 +46,12 @@ Todas as migrations são idempotentes (`create table if not exists`,
 `drop policy if exists` antes de cada política, seed com
 `on conflict do nothing`): reexecutar não duplica dados nem quebra.
 
-## Schema final (Parte 2)
+## Schema final (Partes 2 e 4)
 
 Hierarquia de conteúdo: **Curso → Módulos → Aulas (conteúdo escrito) →
 Anotações**, com `courses.category_id` apontando para o catálogo global de
-`categories`.
+`categories` e a Biblioteca guardando o texto extraído dos arquivos
+importados em `materials`.
 
 | Tabela | Responsabilidade | Colunas principais |
 | --- | --- | --- |
@@ -53,6 +60,7 @@ Anotações**, com `courses.category_id` apontando para o catálogo global de
 | `modules` | Módulos de cada curso, com ordem | `id`, `user_id`, `course_id`, `title`, `position`, `created_at`, `deleted_at` |
 | `lessons` | Aulas em Markdown (`content_md`), com ordem | `id`, `user_id`, `module_id`, `title`, `content_md`, `position`, `created_at`, `deleted_at` |
 | `notes` | Anotações livres ou vinculadas a uma aula | `id`, `user_id`, `lesson_id` (nulo = livre), `body`, `created_at`, `updated_at`, `deleted_at` |
+| `materials` | Texto extraído dos arquivos importados (Biblioteca, Parte 4) | `id`, `user_id`, `title`, `source_format` (`pdf\|docx\|txt\|md`), `size_bytes`, `content_md`, `created_at`, `updated_at`, `deleted_at` |
 
 Detalhes de integridade:
 
@@ -64,14 +72,18 @@ Detalhes de integridade:
 - Excluir um curso remove módulos, aulas e notas vinculadas em cascata.
   Excluir uma aula remove apenas as notas dela (notas livres permanecem).
 - `deleted_at` reserva a exclusão lógica da lixeira (Parte 10); enquanto
-  nulo, o registro está ativo.
-- Triggers `set_updated_at` mantêm `updated_at` em `courses` e `notes`.
+  nulo, o registro está ativo. Na Parte 4 a exclusão é definitiva (com
+  confirmação na UI), pois a lixeira ainda não existe.
+- Triggers `set_updated_at` mantêm `updated_at` em `courses`, `notes` e
+  `materials`.
 - Constraints de forma: títulos entre 1 e 200 caracteres, `position >= 1`,
-  descrição até 2000 caracteres.
+  descrição até 2000 caracteres, `materials.source_format` restrito a
+  `pdf|docx|txt|md` e `materials.content_md` limitado a 500.000 caracteres
+  (mesmo cap aplicado na extração client-side).
 
 ## Row Level Security
 
-RLS habilitada nas 5 tabelas. Padrão do dono (tabelas de usuário):
+RLS habilitada nas 6 tabelas. Padrão do dono (tabelas de usuário):
 
 ```sql
 create policy courses_owner_all

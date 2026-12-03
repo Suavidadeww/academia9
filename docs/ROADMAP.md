@@ -1,11 +1,11 @@
 # Roadmap — ACADEMIA 9
 
-Este documento organiza o desenvolvimento da plataforma em 12 partes. As Partes 1 a 3 estão concluídas; o detalhamento das Partes 4 a 12 é PROPOSTA — objetivo, escopo e critérios podem ser ajustados pelo dono do projeto antes de cada parte iniciar. A stack técnica é não negociável (ver ARQUITETURA.md) e não faz parte do que pode ser ajustado. Documentos relacionados: [ARQUITETURA.md](ARQUITETURA.md), [SEGURANCA.md](SEGURANCA.md) e [DEPLOY.md](DEPLOY.md).
+Este documento organiza o desenvolvimento da plataforma em 12 partes. As Partes 1 a 5 estão concluídas; o detalhamento das Partes 6 a 12 é PROPOSTA — objetivo, escopo e critérios podem ser ajustados pelo dono do projeto antes de cada parte iniciar. A stack técnica é não negociável (ver ARQUITETURA.md) e não faz parte do que pode ser ajustado. Documentos relacionados: [ARQUITETURA.md](ARQUITETURA.md), [SEGURANCA.md](SEGURANCA.md) e [DEPLOY.md](DEPLOY.md).
 
 ## 1. Status atual
 
-- Partes 1 a 3 de 12: concluídas (fundação/arquitetura, banco de dados Supabase e autenticação).
-- Partes 4 a 12: planejadas, com detalhamento em nível de PROPOSTA (aberto a ajuste do dono).
+- Partes 1 a 5 de 12: concluídas (fundação/arquitetura, banco de dados Supabase, autenticação, cursos/biblioteca/importação e leitor/anotações).
+- Partes 6 a 12: planejadas, com detalhamento em nível de PROPOSTA (aberto a ajuste do dono).
 - Cada parte fechada corresponde a um conjunto de commits por etapa e a deploys automáticos a cada push na `main` (ver DEPLOY.md).
 - O projeto já está publicado em produção na Cloudflare Pages (`academia9.pages.dev`).
 
@@ -16,8 +16,8 @@ Este documento organiza o desenvolvimento da plataforma em 12 partes. As Partes 
 | 1     | Fundação, arquitetura e infraestrutura                        | Concluída              |
 | 2     | Banco de dados Supabase (schema, migrations, RLS, categorias) | Concluída              |
 | 3     | Autenticação e controle de acesso                             | Concluída              |
-| 4     | Cursos, biblioteca e importação de materiais                  | Planejada — PROPOSTA   |
-| 5     | Leitor de aulas e anotações                                   | Planejada — PROPOSTA   |
+| 4     | Cursos, biblioteca e importação de materiais                  | Concluída              |
+| 5     | Leitor de aulas e anotações                                   | Concluída              |
 | 6     | Exercícios, avaliações e progresso                            | Planejada — PROPOSTA   |
 | 7     | Professor particular com IA                                   | Planejada — PROPOSTA   |
 | 8     | Simulador de entrevistas                                      | Planejada — PROPOSTA   |
@@ -75,19 +75,38 @@ Este documento organiza o desenvolvimento da plataforma em 12 partes. As Partes 
 - **O que NÃO entra:** múltiplos usuários ou perfis de acesso (plataforma single user), recursos sociais (compartilhamento, convites), recuperação de senha por e-mail (futura).
 - **Critérios de conclusão (atendidos):** rotas privadas só acessíveis com sessão válida (guarda de rotas no frontend, somada à RLS do banco); sessão persiste entre recarregamentos; logout limpa estado e volta ao login; build verde (96.5 KB gzip).
 
-## 6. Parte 4 — Cursos, biblioteca e importação (PROPOSTA)
+## 6. Parte 4 — Cursos, biblioteca e importação (concluída)
 
 - **Objetivo:** permitir criar, organizar e importar conteúdo de estudo.
-- **O que entra:** páginas Meus cursos e Biblioteca; CRUD de cursos, módulos e aulas com confirmação antes de excluir; associação de cursos às categorias profissionais; importação de PDF, DOCX, TXT e Markdown com validação de tamanho e tipo (regras em SEGURANCA.md, seção 10); listagem e busca simples na biblioteca.
-- **O que NÃO entra:** leitor final de aulas (Parte 5), geração de conteúdo por IA (Partes 7 e 11), editor rico de formatação complexa.
-- **Critérios de conclusão:** CRUD funcionando contra o banco com RLS ativa; importação aceita os 4 formatos e rejeita arquivos fora dos limites; conteúdo salvo aparece na listagem; build verde.
+- **Escopo entregue:**
 
-## 7. Parte 5 — Leitor de aulas e anotações (PROPOSTA)
+  - página Meus cursos com a listagem do acervo (cards com categoria, contagem de módulos/aulas e data de atualização) e criação de cursos com título, descrição e associação às 10 categorias profissionais do seed da Parte 2;
+  - página de detalhe do curso (`/cursos/:cursoId`) com CRUD completo de módulos e aulas: criação, edição e exclusão — TODA exclusão passa por diálogo de confirmação descrevendo o efeito cascata (curso -> módulos/aulas/notas; módulo -> aulas/notas; aula -> notas);
+  - edição de aulas em Markdown puro (textarea com contador), sem editor rico, conforme o escopo;
+  - página Biblioteca com listagem dos materiais importados, busca simples por título e conteúdo, pré-visualização, edição (título e conteúdo) e exclusão com confirmação;
+  - página Importar materiais: PDF, DOCX, TXT e Markdown com validação de extensão/MIME, limites por formato (5 MB para TXT/MD, 15 MB para PDF/DOCX), cap de 500.000 caracteres, sanitização do texto (normalização de quebras e remoção de caracteres de controle) e revisão do texto extraído antes de salvar;
+  - extração de texto no próprio navegador: pdfjs-dist (PDF) e mammoth (DOCX) entram por `import()` dinâmico — só são baixados quando o usuário importa um desses formatos; o arquivo original NUNCA vai ao Supabase Storage, apenas o texto já validado;
+  - migration `0007_materials.sql` criando a tabela `materials` (formato, tamanho, texto extraído) com o padrão de RLS do dono, trigger de `updated_at` e constraint de limite de conteúdo;
+  - camada de serviços `src/services/supabase/` (cursos, categorias, materiais) com mapeamento snake_case -> tipos de `src/types/domain.ts` e tradução de erros do banco para PT-BR;
+  - componentes reutilizáveis: `Modal`, `ConfirmDialog`, `Select` e renderizador de Markdown seguro (`src/utils/markdown.tsx`), sem `innerHTML`.
+
+- **O que NÃO entrou:** leitor final de aulas (Parte 5), geração de conteúdo por IA (Partes 7 e 11), editor rico de formatação complexa, ordenação manual de módulos/aulas (posições seguem a ordem de criação), lixeira (exclusões nesta parte são definitivas; a lixeira com restauração é da Parte 10).
+- **Critérios de conclusão (atendidos):** CRUD funcionando contra o banco com RLS ativa (toda consulta/filtro usa a sessão do Supabase Auth e as políticas do dono); importação aceita os 4 formatos e rejeita arquivos fora dos limites (validação client-side antes de qualquer leitura); conteúdo salvo aparece na listagem; build verde (typechecks + Vite).
+
+## 7. Parte 5 — Leitor de aulas e anotações (concluída)
 
 - **Objetivo:** tornar o estudo por texto confortável e permitir registro de notas.
-- **O que entra:** página Leitor de aulas com tipografia e espaçamento pensados para leitura longa (mobile-first); navegação entre aulas e módulos; página Anotações; notas vinculadas a cada aula, com criação, edição e exclusão.
-- **O que NÃO entra:** marcação de progresso (Parte 6), tutoria por IA (Parte 7), exportação de anotações.
-- **Critérios de conclusão:** leitura confortável em tela de celular; notas persistidas por aula e usuário; build verde.
+- **Escopo entregue:**
+
+  - página Leitor de aulas (`/leitor?aula=<id>`) com coluna de leitura de largura confortável (~65-70 caracteres), tipografia hierárquica do tema e renderização de Markdown segura (títulos, listas, negrito, itálico, código, citações e links http(s) com `noopener`);
+  - navegação entre cursos, módulos e aulas: seletores no topo (com agrupamento por módulo), breadcrumb do contexto e botões Anterior/Próxima que percorrem o acervo na ordem dos módulos/posições;
+  - aula sem conteúdo recebe estado honesto com atalho para edição em Meus cursos;
+  - painel de anotações da aula corrente no rodapé do leitor: criação, edição e exclusão — notas nascem vinculadas à aula (`notes.lesson_id`);
+  - página Anotações (`/anotacoes`) com todas as notas (vinculadas a aulas ou livres), busca por texto e contexto (curso › módulo › aula exibidos via join embutido do PostgREST), criação de notas livres, edição, exclusão com confirmação e atalho “Abrir no Leitor”;
+  - camada de serviços de anotações com tradução de erros PT-BR e leitura do contexto da aula aproveitando as FKs do banco.
+
+- **O que NÃO entrou:** marcação de progresso (Parte 6), tutoria por IA (Parte 7), exportação de anotações.
+- **Critérios de conclusão (atendidos):** leitura confortável em tela de celular (coluna única, tipografia >= 15px, navegação por seletores e botões grandes); notas persistidas por aula e usuário via RLS (`notes_owner_all`); build verde.
 
 ## 8. Parte 6 — Exercícios, avaliações e progresso (PROPOSTA)
 
@@ -139,16 +158,16 @@ Este documento organiza o desenvolvimento da plataforma em 12 partes. As Partes 
 - **O que NÃO entra:** funcionalidades novas de qualquer natureza.
 - **Critérios de conclusão:** checklist de segurança integralmente atendido; fluxos críticos testados e documentados; documentação coerente com o código; plataforma publicada em estado final.
 
-## 15. Mapa das 14 páginas por parte (PROPOSTA)
+## 15. Mapa das 14 páginas por parte
 
 | Página                  | Parte prevista | Observação                                  |
 | ----------------------- | -------------- | -------------------------------------------- |
 | Dashboard               | 1              | Implementada na Parte 1; dados reais a partir da Parte 6 |
-| Meus cursos             | 4              |                                              |
-| Biblioteca              | 4              |                                              |
-| Importar materiais      | 4              |                                              |
-| Leitor de aulas         | 5              |                                              |
-| Anotações               | 5              |                                              |
+| Meus cursos             | 4              | Implementada na Parte 4 (com detalhe do curso) |
+| Biblioteca              | 4              | Implementada na Parte 4                      |
+| Importar materiais      | 4              | Implementada na Parte 4                      |
+| Leitor de aulas         | 5              | Implementada na Parte 5                      |
+| Anotações               | 5              | Implementada na Parte 5                      |
 | Exercícios e avaliações | 6              |                                              |
 | Professor particular IA | 7              | Depende da gestão de chaves (ver Parte 7)    |
 | Simulador de entrevistas| 8              |                                              |
