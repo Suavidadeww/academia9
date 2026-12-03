@@ -62,6 +62,13 @@ create policy courses_owner_all on public.courses
   em PostgreSQL real: sem sessão válida nenhuma leitura nem escrita é aceita;
   usuários autenticados só alcançam as próprias linhas. Tabelas das Partes 6
   a 10 receberão o mesmo padrão ao nascerem.
+- Estado atual (Parte 3 concluída): a área privada do frontend fica atrás de
+  `RequireAuth` (sessão do Supabase Auth); visitante não chega a carregar
+  nenhuma tela de dados. A guarda de rotas é conveniência de UX — a barreira
+  real dos dados continua sendo a RLS, que vale para qualquer cliente.
+- Recomendação single user (Parte 3): com a conta do dono criada, desativar
+  "Allow new users to sign up" no provedor de e-mail do Supabase para impedir
+  cadastros de terceiros.
 
 ## 5. Pages Functions como camada de servidor
 

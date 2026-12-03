@@ -6,9 +6,9 @@ preparar para funções de **gerente, encarregado, supervisor, coordenador e
 líder de equipe**: cursos gerados por IA, módulos e aulas organizados,
 anotações, exercícios, simulador de entrevistas e acompanhamento de progresso.
 
-Este repositório contém a **Parte 1 de 12** concluída: fundação técnica,
-arquitetura, identidade visual e infraestrutura. O plano completo está em
-[docs/ROADMAP.md](docs/ROADMAP.md).
+Este repositório contém as **Partes 1 a 3 de 12** concluídas: fundação técnica
+e identidade visual, banco de dados Supabase (migrations + RLS) e autenticação
+com rotas protegidas. O plano completo está em [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Stack oficial
 
@@ -19,7 +19,7 @@ arquitetura, identidade visual e infraestrutura. O plano completo está em
 | Rotas | React Router v7 (library mode, pacote `react-router`) |
 | Backend | Cloudflare Pages Functions (`functions/`) |
 | Banco de dados | Supabase PostgreSQL |
-| Autenticação | Supabase Auth (a implementar na Parte 3) |
+| Autenticação | Supabase Auth — e-mail/senha, sessão persistente e rotas protegidas |
 | Armazenamento | Supabase Storage (a implementar na Parte 4) |
 | IA futura | Google Gemini API + Groq API, chaves criptografadas |
 | Hospedagem | Cloudflare Pages |
@@ -39,20 +39,20 @@ academia9/
 ├─ public/                     # _headers, _redirects, _routes.json,
 │                              # manifest.webmanifest, favicon.svg, icons/
 ├─ functions/                  # Cloudflare Pages Functions (/api/health)
-├─ supabase/                   # Schema planejado, RLS e convenções (Parte 2)
+├─ supabase/                   # Migrations versionadas, RLS e autenticação (Partes 2–3)
 ├─ scripts/                    # publicar_cloudflare.sh (deploy direto com wrangler)
 ├─ docs/                       # ARQUITETURA, SEGURANCA, DEPLOY, ROADMAP
 └─ src/
    ├─ components/              # ui/ (Button, Card, Input, ...) + ErrorBoundary
    ├─ layouts/                 # AppLayout (sidebar desktop + drawer mobile)
-   ├─ pages/                   # Dashboard real + placeholders honestos
+   ├─ pages/                   # LoginPage + Dashboard real + placeholders honestos
    ├─ routes.tsx / App.tsx / main.tsx
    ├─ config/                  # app, env, navigation, roadmap
    ├─ hooks/                   # useSidebar, usePageTitle, useApiHealth
    ├─ services/                # supabase/ (client) e api/ (Functions)
    ├─ types/                   # domain.ts (contratos do conteúdo)
    ├─ utils/                   # cn.ts
-   ├─ contexts/ integrations/  # reservados (READMEs explicam)
+   ├─ contexts/                # SessaoContext (autenticação); integrations/ reservado
    └─ styles/global.css        # paleta ACADEMIA 9 em @theme
 ```
 
@@ -104,7 +104,10 @@ sem excesso de neon nem gradientes.
 - Segredos somente nas Cloudflare Pages Functions; nada de segredo em
   variáveis `VITE_`.
 - Acesso ao Supabase apenas com anon key protegida por políticas RLS
-  (a implementar na Parte 2).
+  (implementadas na Parte 2 e validadas em PostgreSQL real).
+- Autenticação por e-mail/senha com rotas protegidas (`RequireAuth`) e logout
+  com limpeza de estado (Parte 3); cadastro fechado a terceiros após criar a
+  conta do dono.
 - Chaves de IA (Gemini/Groq) criptografadas com `MASTER_KEY` mantida como
   segredo na Cloudflare (Parte 7).
 - Cabeçalhos de segurança em `public/_headers` e nas respostas `/api/*`.
@@ -114,19 +117,21 @@ Detalhes em [docs/SEGURANCA.md](docs/SEGURANCA.md).
 ## Publicação
 
 Passo a passo completo (GitHub → Cloudflare Pages → Supabase) em
-[docs/DEPLOY.md](docs/DEPLOY.md). Resumo: o código da Parte 1 já está publicado
-em [github.com/Suavidadeww/academia9](https://github.com/Suavidadeww/academia9)
-(branch `main`). Falta criar o projeto no Cloudflare Pages conectando esse
-repositório (build `npm run build`, saída `dist`, `NODE_VERSION=22`) e definir
-as variáveis de ambiente. Alternativa sem Git: `npm run deploy` com
-`CLOUDFLARE_API_TOKEN` no ambiente.
+[docs/DEPLOY.md](docs/DEPLOY.md). O código está publicado em
+[github.com/Suavidadeww/academia9](https://github.com/Suavidadeww/academia9)
+(branch `main`) e o site roda em `https://academia9.pages.dev` — todo push na
+`main` dispara build e deploy automáticos (build `npm run build`, saída
+`dist`, `NODE_VERSION=22`). Configuração do Supabase Auth: DEPLOY.md, seção 4.1.
 
-## Situação (Parte 1)
+## Situação (Partes 1 a 3)
 
-- Configuração React + Vite + TypeScript + Tailwind v4 concluída e validada.
-- Estrutura de pastas por responsabilidade, componentes UI reutilizáveis,
+- Fundação React + Vite + TypeScript + Tailwind v4, componentes UI reutilizáveis,
   layout responsivo e rotas mapeadas para as 14 páginas previstas.
-- Functions com `/api/health` e middleware de segurança.
-- PWA preparado (manifest + ícones SVG).
-- Pendências para as próximas partes: credenciais Supabase, projeto Cloudflare
-  Pages e segredos — instruções em `docs/DEPLOY.md`.
+- Functions com `/api/health` e middleware de segurança; PWA preparado
+  (manifest + ícones SVG).
+- Banco de dados Supabase: 6 migrations com RLS, seed das categorias e
+  integridade referencial (FK composta, cascade, triggers).
+- Autenticação: login/cadastro por e-mail/senha, contexto de sessão, rotas
+  protegidas e logout — configuração do painel em `docs/DEPLOY.md`, seção 4.1.
+- Pendências operacionais: variáveis `VITE_` no Cloudflare (se ainda não
+  definidas) e ajustes do Auth no painel do Supabase (seção 4.1).

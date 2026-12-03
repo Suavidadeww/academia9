@@ -7,7 +7,7 @@ Este documento descreve os passos concretos para publicar o projeto: GitHub (ver
 - Contas criadas em: GitHub, Cloudflare e Supabase.
 - Node.js >= 20.19 instalado localmente (recomendado a versão 22; `.nvmrc` do projeto está fixado em 22).
 - Git configurado localmente (`user.name` e `user.email`).
-- Estado atual: Parte 1 concluída (fundação, arquitetura, identidade visual e infraestrutura).
+- Estado atual: Partes 1 a 3 concluídas (fundação, banco de dados Supabase e autenticação).
 
 ## 2. Ordem geral dos passos
 
@@ -40,7 +40,28 @@ cd academia9
 - Copiar as credenciais do projeto. Conforme a documentação oficial, a URL do projeto aparece na seção Integrations > Data API e as chaves de API em Settings > API Keys (https://supabase.com/docs/guides/api).
 - Usar a anon key para `VITE_SUPABASE_ANON_KEY` — nunca a service_role key. A anon key é pública por design e a proteção real é a Row Level Security.
 - Preencher o `.env` local a partir do `.env.example` com a URL e a anon key; os mesmos valores serão cadastrados no Cloudflare no passo 3.
-- Migrations: nada para executar agora — `supabase/migrations/` está vazia e o schema entra na Parte 2 do roadmap.
+- Migrations: aplicadas na Parte 2 — ao criar um projeto novo, execute os 6 arquivos de `supabase/migrations/` em ordem no SQL Editor (instruções em `supabase/README.md`).
+
+### 4.1 Autenticação (Parte 3)
+
+O acesso à plataforma usa Supabase Auth com e-mail e senha. No painel do Supabase:
+
+1. **Provedor**: Authentication > Sign In / Providers > Email — já vem habilitado.
+2. **Site URL**: Authentication > URL Configuration > Site URL — defina
+   `https://academia9.pages.dev` (é para onde os links de confirmação voltam).
+3. **Confirmação de e-mail**: para uso pessoal imediato, desative "Confirm email"
+   em Authentication > Sign In / Providers > Email — a conta fica ativa no
+   cadastro. Mantê-la ligada também funciona: com o Site URL configurado, o app
+   recupera a sessão automaticamente quando o link de confirmação abre o domínio.
+4. **Criar a conta do dono**: abra `https://academia9.pages.dev`, escolha
+   "Criar conta" e cadastre seu e-mail com senha forte (mínimo de 8 caracteres).
+5. **Fechar o cadastro para terceiros** (recomendado — plataforma single user):
+   com a sua conta criada, desative "Allow new users to sign up" no mesmo
+   provedor de e-mail. O login continua funcionando; novos cadastros são recusados.
+
+Importante: as variáveis `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` precisam
+estar definidas no ambiente do Cloudflare antes do build — sem elas, o site
+abre com a tela honesta "Supabase não configurado".
 
 ## 5. Passo 3 — Cloudflare Pages
 
@@ -133,6 +154,7 @@ npm run dev
 
 ## 10. Checklist pós-deploy (PROPOSTA)
 
+- [ ] Login/cadastro funciona; visitante em rota privada é levado ao /login e o logout volta ao login.
 - [ ] Dashboard carrega e a navegação funciona no desktop e no mobile.
 - [ ] Rotas placeholder exibem a parte prevista e o 404 customizado funciona.
 - [ ] `/api/health` responde corretamente.

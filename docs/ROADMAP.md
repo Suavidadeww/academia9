@@ -1,11 +1,11 @@
 # Roadmap — ACADEMIA 9
 
-Este documento organiza o desenvolvimento da plataforma em 12 partes. As Partes 1 e 2 estão concluídas; o detalhamento das Partes 3 a 12 é PROPOSTA — objetivo, escopo e critérios podem ser ajustados pelo dono do projeto antes de cada parte iniciar. A stack técnica é não negociável (ver ARQUITETURA.md) e não faz parte do que pode ser ajustado. Documentos relacionados: [ARQUITETURA.md](ARQUITETURA.md), [SEGURANCA.md](SEGURANCA.md) e [DEPLOY.md](DEPLOY.md).
+Este documento organiza o desenvolvimento da plataforma em 12 partes. As Partes 1 a 3 estão concluídas; o detalhamento das Partes 4 a 12 é PROPOSTA — objetivo, escopo e critérios podem ser ajustados pelo dono do projeto antes de cada parte iniciar. A stack técnica é não negociável (ver ARQUITETURA.md) e não faz parte do que pode ser ajustado. Documentos relacionados: [ARQUITETURA.md](ARQUITETURA.md), [SEGURANCA.md](SEGURANCA.md) e [DEPLOY.md](DEPLOY.md).
 
 ## 1. Status atual
 
-- Partes 1 e 2 de 12: concluídas (fundação/arquitetura e banco de dados Supabase).
-- Partes 3 a 12: planejadas, com detalhamento em nível de PROPOSTA (aberto a ajuste do dono).
+- Partes 1 a 3 de 12: concluídas (fundação/arquitetura, banco de dados Supabase e autenticação).
+- Partes 4 a 12: planejadas, com detalhamento em nível de PROPOSTA (aberto a ajuste do dono).
 - Cada parte fechada corresponde a um conjunto de commits por etapa e a deploys automáticos a cada push na `main` (ver DEPLOY.md).
 - O projeto já está publicado em produção na Cloudflare Pages (`academia9.pages.dev`).
 
@@ -15,7 +15,7 @@ Este documento organiza o desenvolvimento da plataforma em 12 partes. As Partes 
 | ----- | ------------------------------------------------------------- | ---------------------- |
 | 1     | Fundação, arquitetura e infraestrutura                        | Concluída              |
 | 2     | Banco de dados Supabase (schema, migrations, RLS, categorias) | Concluída              |
-| 3     | Autenticação e controle de acesso                             | Planejada — PROPOSTA   |
+| 3     | Autenticação e controle de acesso                             | Concluída              |
 | 4     | Cursos, biblioteca e importação de materiais                  | Planejada — PROPOSTA   |
 | 5     | Leitor de aulas e anotações                                   | Planejada — PROPOSTA   |
 | 6     | Exercícios, avaliações e progresso                            | Planejada — PROPOSTA   |
@@ -61,12 +61,19 @@ Este documento organiza o desenvolvimento da plataforma em 12 partes. As Partes 
 - **O que NÃO entrou:** telas de CRUD (Parte 4), autenticação na UI (Parte 3), exercícios e IA.
 - **Critérios de conclusão (atendidos):** migrations aplicáveis em projeto Supabase limpo (validado e idempotente); RLS ativa em todas as tabelas (leitura negada sem sessão válida, comprovada nos testes); typechecks e build verdes; documentação do `supabase/` coerente com o schema aplicado.
 
-## 5. Parte 3 — Autenticação e controle de acesso (PROPOSTA)
+## 5. Parte 3 — Autenticação e controle de acesso (concluída)
 
 - **Objetivo:** integrar o Supabase Auth e proteger as rotas da plataforma.
-- **O que entra:** forma de acesso definida pelo dono (ex.: e-mail e senha), contexto de sessão em React, rotas privadas com redirecionamento para login, logout com limpeza de estado, tratamento de sessão expirada e ajuste do cliente Supabase para persistir a sessão.
-- **O que NÃO entra:** múltiplos usuários ou perfis de acesso (plataforma single user), recursos sociais (compartilhamento, convites).
-- **Critérios de conclusão:** rotas privadas só acessíveis com sessão válida; sessão persiste entre recarregamentos; logout limpa estado e volta ao login; build verde.
+- **Escopo entregue:**
+
+  - `SessaoContext` (`src/contexts/SessaoContext.tsx`): usuário da sessão, status derivado (`verificando`, `nao_configurado`, `autenticado`, `visitante`) e operações `entrar`, `cadastrar` e `sair`, com listener `onAuthStateChange` mantendo o estado sincronizado em tempo real;
+  - `LoginPage` (`/login`): entrar e criar conta por e-mail/senha, com validação no cliente, mensagens de erro do Supabase traduzidas para PT-BR e aviso de confirmação de e-mail quando a confirmação está ativa no painel;
+  - `RequireAuth` (`src/routes.tsx`): toda a área privada fica atrás de sessão válida — visitante é redirecionado a `/login` com memória do destino; o estado "Supabase não configurado" recebe tela honesta (`SupabaseNaoConfigurado`);
+  - Logout no rodapé da sidebar (e-mail da conta + botão Sair), com limpeza de estado via listener;
+  - Sessão persistente entre recarregamentos (`persistSession` do cliente, configurado na Parte 1) e recuperação de sessão em links de confirmação (`detectSessionInUrl`).
+
+- **O que NÃO entra:** múltiplos usuários ou perfis de acesso (plataforma single user), recursos sociais (compartilhamento, convites), recuperação de senha por e-mail (futura).
+- **Critérios de conclusão (atendidos):** rotas privadas só acessíveis com sessão válida (guarda de rotas no frontend, somada à RLS do banco); sessão persiste entre recarregamentos; logout limpa estado e volta ao login; build verde (96.5 KB gzip).
 
 ## 6. Parte 4 — Cursos, biblioteca e importação (PROPOSTA)
 

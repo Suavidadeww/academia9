@@ -31,7 +31,7 @@ export const ROADMAP: RoadmapPart[] = [
     titulo: "Autenticação e controle de acesso",
     resumo:
       "Cadastro e login com Supabase Auth, rotas protegidas e contexto de sessão.",
-    status: "planejada",
+    status: "concluida",
   },
   {
     numero: 4,

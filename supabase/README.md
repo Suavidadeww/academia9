@@ -14,8 +14,9 @@ protegida pela RLS).
   `src/types/domain.ts`).
 - `exercises`, `attempts`, `learning_events`, `interview_sessions`,
   `ai_settings` e `trash` continuam planejados (Partes 6 a 10).
-- Autenticação na UI entra na Parte 3; o banco já exige sessão válida
-  (`authenticated`) para qualquer acesso.
+- Autenticação implementada na Parte 3 (Supabase Auth, e-mail/senha): a UI
+  exige sessão válida (`RequireAuth`) e o banco exige `authenticated` em toda
+  escrita/leitura de usuário — duas camadas sobre o mesmo `auth.uid()`.
 
 ## Como aplicar as migrations
 
@@ -88,6 +89,17 @@ create policy courses_owner_all
 - `revoke all ... from anon` por tabela é defesa extra em camada, além da RLS.
 - Comportamento validado em PostgreSQL real (18/18 testes: bloqueio de anon,
   isolamento entre usuários, FK composta, cascade, triggers e seed).
+
+## Autenticação (Parte 3)
+
+- Login e cadastro por e-mail/senha na página `/login`, via
+  `SessaoContext` (`src/contexts/SessaoContext.tsx`) com `onAuthStateChange`.
+- Configuração no painel (detalhes em `docs/DEPLOY.md`, seção 4.1):
+  Authentication > URL Configuration > Site URL = domínio do app; confirmação
+  de e-mail opcional (desativada = acesso imediato); com a conta do dono
+  criada, desativar "Allow new users to sign up".
+- A sessão persiste no navegador (`persistSession` no client) e o `user_id`
+  default de cada tabela usa o `auth.uid()` da sessão autenticada.
 
 ## Convenções de migrations
 
