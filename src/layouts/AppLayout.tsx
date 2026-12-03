@@ -2,7 +2,7 @@ import { Link, NavLink, Outlet } from "react-router";
 import { LogOut, Menu, X } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
 import { APP_NAME, APP_TOTAL_PARTS, APP_VERSION } from "@/config/app";
-import { NAV_ITEMS } from "@/config/navigation";
+import { NAV_ITEMS, PAGINAS_IMPLEMENTADAS } from "@/config/navigation";
 import { CONCLUDED_PARTS } from "@/config/roadmap";
 import { useSessao } from "@/contexts/SessaoContext";
 import { useSidebar } from "@/hooks/useSidebar";
@@ -28,7 +28,7 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
             >
               <item.icon className="size-4 shrink-0" aria-hidden="true" />
               <span className="flex-1">{item.label}</span>
-              {item.availableFrom > 1 && (
+              {item.availableFrom > 1 && !PAGINAS_IMPLEMENTADAS.has(item.id) && (
                 <span className="rounded border border-line px-1.5 py-0.5 text-[10px] text-fg-muted">
                   P{item.availableFrom}
                 </span>

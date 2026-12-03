@@ -1,11 +1,18 @@
 import { Navigate, Outlet, Route, Routes, useLocation } from "react-router";
+import type { ComponentType } from "react";
 import { SupabaseNaoConfigurado } from "@/components/SupabaseNaoConfigurado";
 import { Spinner } from "@/components/ui/Spinner";
 import { NAV_ITEMS } from "@/config/navigation";
 import { useSessao } from "@/contexts/SessaoContext";
 import { AppLayout } from "@/layouts/AppLayout";
+import { AnotacoesPage } from "@/pages/AnotacoesPage";
+import { BibliotecaPage } from "@/pages/BibliotecaPage";
+import { CursoDetalhePage } from "@/pages/CursoDetalhePage";
 import { DashboardPage } from "@/pages/DashboardPage";
+import { ImportarPage } from "@/pages/ImportarPage";
+import { LeitorPage } from "@/pages/LeitorPage";
 import { LoginPage } from "@/pages/LoginPage";
+import { MeusCursosPage } from "@/pages/MeusCursosPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { PagePlaceholderPage } from "@/pages/PagePlaceholderPage";
 
@@ -35,10 +42,22 @@ function RequireAuth() {
 }
 
 /**
+ * Páginas já implementadas, por id de navegação (src/config/navigation.ts).
+ * Itens sem página implementada continuam no placeholder honesto com a
+ * parte do plano em que serão construídos.
+ */
+const PAGINAS: Record<string, ComponentType> = {
+  cursos: MeusCursosPage,
+  biblioteca: BibliotecaPage,
+  importar: ImportarPage,
+  leitor: LeitorPage,
+  anotacoes: AnotacoesPage,
+};
+
+/**
  * Mapa de rotas derivado do registro central de navegação
- * (src/config/navigation.ts). Páginas ainda não implementadas usam o
- * placeholder honesto com a parte do plano em que serão construídas.
- * A partir da Parte 3, todo o conteúdo fica atrás de <RequireAuth />.
+ * (src/config/navigation.ts). A partir da Parte 3, todo o conteúdo fica
+ * atrás de <RequireAuth />.
  */
 export function AppRoutes() {
   return (
@@ -48,13 +67,20 @@ export function AppRoutes() {
         <Route element={<AppLayout />}>
           <Route index element={<Navigate to="/dashboard" replace />} />
           <Route path="/dashboard" element={<DashboardPage />} />
-          {NAV_ITEMS.filter((item) => item.id !== "dashboard").map((item) => (
-            <Route
-              key={item.id}
-              path={item.path}
-              element={<PagePlaceholderPage item={item} />}
-            />
-          ))}
+          {/* Detalhe do curso: rota com parâmetro (Parte 4). */}
+          <Route path="/cursos/:cursoId" element={<CursoDetalhePage />} />
+          {NAV_ITEMS.filter((item) => item.id !== "dashboard").map((item) => {
+            const Pagina = PAGINAS[item.id];
+            return Pagina ? (
+              <Route key={item.id} path={item.path} element={<Pagina />} />
+            ) : (
+              <Route
+                key={item.id}
+                path={item.path}
+                element={<PagePlaceholderPage item={item} />}
+              />
+            );
+          })}
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Route>
