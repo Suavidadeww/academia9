@@ -1,9 +1,12 @@
 # Contexts
 
-Contextos React do aplicativo serão criados aqui a partir das próximas partes:
+Contextos React do aplicativo:
 
-- **Parte 3** — `SessaoContext`: estado de autenticação (Supabase Auth) e
-  proteção de rotas.
+- **`SessaoContext.tsx` (Parte 3)** — estado de autenticação (Supabase Auth):
+  usuário da sessão, status derivado (`verificando`, `nao_configurado`,
+  `autenticado`, `visitante`) e operações `entrar`, `cadastrar` e `sair`.
+  Hook dedicado: `useSessao`. Consumido por `RequireAuth` (rotas protegidas),
+  pela `LoginPage` e pelo rodapé do `AppLayout`.
 - **Partes seguintes** — preferências do usuário, progresso de estudo.
 
 Convenções:

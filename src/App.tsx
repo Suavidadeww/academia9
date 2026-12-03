@@ -1,10 +1,13 @@
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { SessaoProvider } from "@/contexts/SessaoContext";
 import { AppRoutes } from "@/routes";
 
 export default function App() {
   return (
     <ErrorBoundary>
-      <AppRoutes />
+      <SessaoProvider>
+        <AppRoutes />
+      </SessaoProvider>
     </ErrorBoundary>
   );
 }

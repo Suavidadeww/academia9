@@ -1,9 +1,10 @@
 import { Link, NavLink, Outlet } from "react-router";
-import { Menu, X } from "lucide-react";
+import { LogOut, Menu, X } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
 import { APP_NAME, APP_TOTAL_PARTS, APP_VERSION } from "@/config/app";
 import { NAV_ITEMS } from "@/config/navigation";
 import { CONCLUDED_PARTS } from "@/config/roadmap";
+import { useSessao } from "@/contexts/SessaoContext";
 import { useSidebar } from "@/hooks/useSidebar";
 import { cn } from "@/utils/cn";
 
@@ -41,8 +42,38 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
 }
 
 function SidebarFooter() {
+  const { usuario, sair } = useSessao();
+
   return (
     <footer className="border-t border-line px-4 py-3 text-xs text-fg-muted">
+      {usuario?.email && (
+        <div className="mb-3 flex items-center gap-2.5">
+          <span
+            aria-hidden="true"
+            className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-line-primary bg-primary/10 text-sm font-bold uppercase text-primary-lume"
+          >
+            {usuario.email.charAt(0)}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span
+              className="block truncate text-xs font-medium text-fg"
+              title={usuario.email}
+            >
+              {usuario.email}
+            </span>
+            <span className="block text-[10px]">Sessão ativa</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => void sair()}
+            aria-label="Encerrar sessão"
+            title="Sair"
+            className="rounded-lg border border-line p-1.5 transition-colors hover:border-line-primary hover:text-fg"
+          >
+            <LogOut className="size-3.5" aria-hidden="true" />
+          </button>
+        </div>
+      )}
       {APP_NAME} · v{APP_VERSION} · {CONCLUDED_PARTS} de {APP_TOTAL_PARTS} partes concluídas
     </footer>
   );
