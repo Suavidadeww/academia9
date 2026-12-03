@@ -1,11 +1,11 @@
 # Roadmap — ACADEMIA 9
 
-Este documento organiza o desenvolvimento da plataforma em 12 partes. As Partes 1 a 5 estão concluídas; o detalhamento das Partes 6 a 12 é PROPOSTA — objetivo, escopo e critérios podem ser ajustados pelo dono do projeto antes de cada parte iniciar. A stack técnica é não negociável (ver ARQUITETURA.md) e não faz parte do que pode ser ajustado. Documentos relacionados: [ARQUITETURA.md](ARQUITETURA.md), [SEGURANCA.md](SEGURANCA.md) e [DEPLOY.md](DEPLOY.md).
+Este documento organiza o desenvolvimento da plataforma em 12 partes. As Partes 1 a 7 estão concluídas; o detalhamento das Partes 8 a 12 é PROPOSTA — objetivo, escopo e critérios podem ser ajustados pelo dono do projeto antes de cada parte iniciar. A stack técnica é não negociável (ver ARQUITETURA.md) e não faz parte do que pode ser ajustado. Documentos relacionados: [ARQUITETURA.md](ARQUITETURA.md), [SEGURANCA.md](SEGURANCA.md) e [DEPLOY.md](DEPLOY.md).
 
 ## 1. Status atual
 
-- Partes 1 a 5 de 12: concluídas (fundação/arquitetura, banco de dados Supabase, autenticação, cursos/biblioteca/importação e leitor/anotações).
-- Partes 6 a 12: planejadas, com detalhamento em nível de PROPOSTA (aberto a ajuste do dono).
+- Partes 1 a 7 de 12: concluídas (fundação/arquitetura, banco de dados Supabase, autenticação, cursos/biblioteca/importação, leitor/anotações, exercícios/progresso e professor particular com IA).
+- Partes 8 a 12: planejadas, com detalhamento em nível de PROPOSTA (aberto a ajuste do dono).
 - Cada parte fechada corresponde a um conjunto de commits por etapa e a deploys automáticos a cada push na `main` (ver DEPLOY.md).
 - O projeto já está publicado em produção na Cloudflare Pages (`academia9.pages.dev`).
 
@@ -18,8 +18,8 @@ Este documento organiza o desenvolvimento da plataforma em 12 partes. As Partes 
 | 3     | Autenticação e controle de acesso                             | Concluída              |
 | 4     | Cursos, biblioteca e importação de materiais                  | Concluída              |
 | 5     | Leitor de aulas e anotações                                   | Concluída              |
-| 6     | Exercícios, avaliações e progresso                            | Planejada — PROPOSTA   |
-| 7     | Professor particular com IA                                   | Planejada — PROPOSTA   |
+| 6     | Exercícios, avaliações e progresso                            | Concluída              |
+| 7     | Professor particular com IA                                   | Concluída              |
 | 8     | Simulador de entrevistas                                      | Planejada — PROPOSTA   |
 | 9     | Meu desempenho e histórico                                    | Planejada — PROPOSTA   |
 | 10    | Configurações, integrações de IA e lixeira                    | Planejada — PROPOSTA   |
@@ -108,20 +108,33 @@ Este documento organiza o desenvolvimento da plataforma em 12 partes. As Partes 
 - **O que NÃO entrou:** marcação de progresso (Parte 6), tutoria por IA (Parte 7), exportação de anotações.
 - **Critérios de conclusão (atendidos):** leitura confortável em tela de celular (coluna única, tipografia >= 15px, navegação por seletores e botões grandes); notas persistidas por aula e usuário via RLS (`notes_owner_all`); build verde.
 
-## 8. Parte 6 — Exercícios, avaliações e progresso (PROPOSTA)
+## 8. Parte 6 — Exercícios, avaliações e progresso (concluída)
 
 - **Objetivo:** transformar leitura em aprendizado medível.
-- **O que entra:** criação de exercícios e avaliações vinculados a aulas/módulos; página Exercícios e avaliações; registro de conclusão de aulas; progresso por aula, módulo e curso; Dashboard passando a exibir progresso real em vez de estado estático.
-- **O que NÃO entra:** correção automática por IA, certificados, gamificação.
-- **Critérios de conclusão:** conclusão de aula reflete no progresso do módulo e do curso; Dashboard mostra dados reais do banco; build verde.
+- **Escopo entregue:**
+  - migration `0008_exercicios.sql` criando `exercises` (tipo `multipla_escolha` ou `dissertativa`, enunciado, opções em JSONB, opção correta, resposta esperada e explicação), `exercise_attempts` (cada resposta já corrigida) e `lesson_progress` (marcação de aula concluída, única por aula) — todas com RLS do dono, índices, triggers e `deleted_at` reservado à lixeira;
+  - página Exercícios e avaliações: criação de exercícios vinculados a aulas da trilha (curso › módulo › aula), filtro por curso, edição e exclusão sempre com confirmação;
+  - múltipla escolha com correção automática no ato da resposta (correta destacada em verde, escolhida errada em vermelho) e dissertativa com autoavaliação orientada: resposta escrita, comparação com a resposta esperada e registro de acerto/erro;
+  - explicação opcional apresentada junto do resultado; histórico por exercício (tentativas, acertos e resultado da última);
+  - Leitor de aulas com botão "Marcar como concluída" e barra de progresso do curso corrente;
+  - Dashboard com a seção "Seu progresso" em dados reais do banco: cursos, aulas, aulas concluídas, exercícios, tentativas, aproveitamento geral e progresso por curso.
+- **O que NÃO entrou:** correção automática por IA nas dissertativas, certificados, gamificação, avaliação por módulo com nota composta.
+- **Critérios de conclusão (atendidos):** conclusão de aula reflete no progresso do módulo, do curso e do Dashboard (dados reais, sob RLS); build verde.
 
-## 9. Parte 7 — Professor particular com IA (PROPOSTA)
+## 9. Parte 7 — Professor particular com IA (concluída)
 
 - **Objetivo:** tutoria conversacional baseada no conteúdo do próprio usuário.
-- **O que entra:** página Professor particular IA; integração Gemini e Groq via Pages Functions (chave nunca no frontend); uso da chave cifrada com `MASTER_KEY` (mecanismo de SEGURANCA.md, seção 6); contexto do conteúdo das aulas nas respostas; conversas salvas no histórico; proteção contra prompt injection vindo de conteúdo importado.
-- **O que NÃO entra:** geração de cursos completos (Parte 11), voz, áudio ou imagem; outros provedores além de Gemini e Groq.
-- **Dependência a decidir pelo dono (PROPOSTA):** a gestão de chaves está prevista para a Parte 10; para esta parte funcionar, é necessário antecipar um cadastro mínimo de chave ou ajustar a ordem das partes.
-- **Critérios de conclusão:** respostas contextualizadas com o conteúdo do curso; chave de IA ausente de logs e do frontend; rate limiting básico nas rotas de IA; build verde.
+- **Escopo entregue:**
+  - migration `0009_ia.sql` criando `ai_keys` (chave SEMPRE cifrada: `cipher_b64` + `iv_b64`, uma por provedor), `tutor_conversations` (contexto opcional: aula ou material) e `tutor_messages` (user/assistant) — RLS do dono em todas;
+  - Cloudflare Pages Functions em `functions/api/ia/`: `crypto.ts` (AES-GCM via WebCrypto com `MASTER_KEY`), `comum.ts` (verificação de sessão do Supabase no servidor, corpo JSON validado, rate limiting básico por usuário), `provedores.ts` (chamadas Gemini e Groq apenas server-side), `chaves.ts` (cadastro/atualização/remoção/consulta de metadados) e `tutor.ts` (tutoria);
+  - fluxo de segurança conforme SEGURANCA.md, seção 6: a chave em texto puro existe apenas em memória dentro da Function; o banco guarda somente cifra + IV; o frontend nunca reexibe a chave; nenhum log contém chave ou token;
+  - identidade: cada rota exige `Authorization: Bearer <token do Supabase>`, validado em `/auth/v1/user`; a leitura e a escrita da chave cifrada usam PostgREST com o MESMO token — a Function nunca bypassa a RLS;
+  - página Professor particular IA: chat com respostas em Markdown (renderização segura), histórico de conversas salvas (criar, abrir, excluir), seleção de contexto por aula do acervo e provedor Gemini/Groq;
+  - cadastro mínimo de chaves (antecipação do requisito da Parte 10, conforme a dependência prevista no roadmap): diálogo "Chaves de IA" com status por provedor, cadastro, rotação (substituição) e remoção;
+  - proteção contra prompt injection vindo de conteúdo importado: material de estudo entra como DADOS entre delimitadores `===CONTEUDO_DE_ESTUDO_INICIO/FIM===` com instrução de sistema que ignora ordens vindas do conteúdo.
+- **O que NÃO entrou:** geração de cursos completos (Parte 11), voz, áudio ou imagem; outros provedores além de Gemini e Groq (a gestão completa de chaves/preferences continua na Parte 10).
+- **Critérios de conclusão (atendidos):** respostas contextualizadas com o conteúdo do curso; chave de IA ausente de logs e do frontend; rate limiting básico nas rotas de IA; build verde.
+- **Requisito de deploy:** segredo `MASTER_KEY` na Cloudflare Pages (ver DEPLOY.md, seção 5) — sem ela, as rotas de IA devolvem 503 com mensagem orientadora.
 
 ## 10. Parte 8 — Simulador de entrevistas (PROPOSTA)
 
@@ -162,14 +175,14 @@ Este documento organiza o desenvolvimento da plataforma em 12 partes. As Partes 
 
 | Página                  | Parte prevista | Observação                                  |
 | ----------------------- | -------------- | -------------------------------------------- |
-| Dashboard               | 1              | Implementada na Parte 1; dados reais a partir da Parte 6 |
+| Dashboard               | 1              | Implementada na Parte 1; progresso real desde a Parte 6 |
 | Meus cursos             | 4              | Implementada na Parte 4 (com detalhe do curso) |
 | Biblioteca              | 4              | Implementada na Parte 4                      |
 | Importar materiais      | 4              | Implementada na Parte 4                      |
-| Leitor de aulas         | 5              | Implementada na Parte 5                      |
+| Leitor de aulas         | 5              | Implementada na Parte 5; conclusão de aulas na Parte 6 |
 | Anotações               | 5              | Implementada na Parte 5                      |
-| Exercícios e avaliações | 6              |                                              |
-| Professor particular IA | 7              | Depende da gestão de chaves (ver Parte 7)    |
+| Exercícios e avaliações | 6              | Implementada na Parte 6                      |
+| Professor particular IA | 7              | Implementada na Parte 7 (chaves cifradas; gestão completa na Parte 10) |
 | Simulador de entrevistas| 8              |                                              |
 | Meu desempenho          | 9              |                                              |
 | Configurações           | 10             |                                              |

@@ -7,7 +7,7 @@ Este documento descreve os passos concretos para publicar o projeto: GitHub (ver
 - Contas criadas em: GitHub, Cloudflare e Supabase.
 - Node.js >= 20.19 instalado localmente (recomendado a versão 22; `.nvmrc` do projeto está fixado em 22).
 - Git configurado localmente (`user.name` e `user.email`).
-- Estado atual: Partes 1 a 5 concluídas (fundação, banco de dados Supabase, autenticação, cursos/biblioteca/importação e leitor/anotações).
+- Estado atual: Partes 1 a 7 concluídas (fundação, banco de dados Supabase, autenticação, cursos/biblioteca/importação, leitor/anotações, exercícios/progresso e professor particular com IA).
 
 ## 2. Ordem geral dos passos
 
@@ -40,7 +40,7 @@ cd academia9
 - Copiar as credenciais do projeto. Conforme a documentação oficial, a URL do projeto aparece na seção Integrations > Data API e as chaves de API em Settings > API Keys (https://supabase.com/docs/guides/api).
 - Usar a anon key para `VITE_SUPABASE_ANON_KEY` — nunca a service_role key. A anon key é pública por design e a proteção real é a Row Level Security.
 - Preencher o `.env` local a partir do `.env.example` com a URL e a anon key; os mesmos valores serão cadastrados no Cloudflare no passo 3.
-- Migrations: aplicadas na Parte 2 (0001 a 0006). **A Parte 4 adiciona a migration `0007_materials.sql` (tabela da Biblioteca) — se você já executou as 6 primeiras, execute somente o `0007_materials.sql` no SQL Editor antes de usar a importação**; em projeto novo, execute os 7 arquivos de `supabase/migrations/` em ordem (instruções em `supabase/README.md`).
+- Migrations: aplicadas na Parte 2 (0001 a 0006). A Parte 4 adicionou a `0007_materials.sql` (tabela `materials` da Biblioteca). **A Parte 6 adiciona a `0008_exercicios.sql` (exercícios, tentativas e progresso de aulas) e a Parte 7 a `0009_ia.sql` (chaves de IA cifradas, conversas e mensagens do tutor) — se você já executou as anteriores, execute AGORA o `0008_exercicios.sql` e o `0009_ia.sql` no SQL Editor antes de usar as novas páginas**; em projeto novo, execute os 9 arquivos de `supabase/migrations/` em ordem (instruções em `supabase/README.md`).
 
 ### 4.1 Autenticação (Parte 3)
 
@@ -80,17 +80,21 @@ abre com a tela honesta "Supabase não configurado".
   | `NODE_VERSION`           | `22`                           | Variável (plain text)         |
   | `VITE_SUPABASE_URL`      | URL copiada do Supabase        | Variável (plain text)         |
   | `VITE_SUPABASE_ANON_KEY` | Anon key copiada do Supabase   | Variável (plain text)         |
+  | `SUPABASE_URL`           | Mesma URL (sem `VITE_`)        | Variável (plain text)         |
+  | `SUPABASE_ANON_KEY`      | Mesma anon key (sem `VITE_`)   | Variável (plain text)         |
 
-- As duas variáveis `VITE_` são cadastradas como variáveis comuns (não segredos): são públicas por design e ficam no bundle do frontend; a proteção dos dados é a RLS do Supabase.
-- Segredos futuros — criar somente quando as partes correspondentes entrarem:
+- As variáveis `VITE_` ficam no bundle do frontend; as DUPLAS sem prefixo (`SUPABASE_URL`, `SUPABASE_ANON_KEY`) são para o RUNTIME das Functions de IA (Parte 7) — o servidor usa a mesma URL/anon key (públicas por design) para validar a sessão do usuário e falar com o PostgREST sob RLS.
 
-  - `MASTER_KEY`: quando a criptografia das chaves de IA for implementada (Partes 7 e 10).
-  - `SUPABASE_SERVICE_ROLE_KEY`: somente se alguma Function precisar de acesso administrativo ao Supabase.
+- Segredo OBRIGATÓRIO a partir da Parte 7 — criar ANTES de usar o Professor particular IA:
 
-  Duas formas de criar cada Secret:
+  - `MASTER_KEY`: segredo usado pelas Functions para cifrar/decifrar as chaves de IA (AES-GCM). Pode ser qualquer string aleatória longa (ex.: 64 caracteres). IMPORTANTE: quem gera a chave e a guarda em local seguro é o dono do projeto; se perder, as chaves de IA precisarão ser recadastradas.
 
-  - Dashboard: Settings > Environment variables > Add, escolhendo o tipo Secret; ou
+  Duas formas de criar o Secret:
+
+  - Dashboard: Settings > Environment variables > Add, tipo **Secret**, nome `MASTER_KEY`; ou
   - Linha de comando: `npx wrangler pages secret put MASTER_KEY` (convenção registrada no `wrangler.toml` do projeto).
+
+- `SUPABASE_SERVICE_ROLE_KEY` segue FUTURA: nenhuma Function atual faz bypass de RLS (todas usam o token do próprio usuário).
 
 - Salvar e executar o primeiro deploy. A integração Git do Cloudflare Pages roda o build automaticamente a cada push na `main`.
 
@@ -152,6 +156,8 @@ npm run dev
 | Supabase não responde no frontend    | URL ou anon key incorretas               | Revisar as credenciais no painel do Supabase e nos ambientes            |
 | Cabeçalhos de segurança ausentes     | `_headers` não presente no build         | Conferir se `public/_headers` está no repositório e no deploy           |
 | Importação falha ao salvar           | Migration `0007_materials.sql` não aplicada | Executar o SQL no SQL Editor do Supabase (supabase/migrations)       |
+| Exercícios/progresso falham ao salvar | Migration `0008_exercicios.sql` não aplicada | Executar o SQL no SQL Editor do Supabase (supabase/migrations)    |
+| Professor IA devolve 503/422         | `MASTER_KEY` ausente ou chave não cadastrada | Criar o Secret `MASTER_KEY` e cadastrar a chave do provedor no app |
 
 ## 10. Checklist pós-deploy (PROPOSTA)
 
@@ -162,9 +168,13 @@ npm run dev
 - [ ] Cabeçalhos de segurança presentes na resposta HTTP.
 - [ ] Variáveis do ambiente conferidas (Production e Preview) quando houver mudança.
 - [ ] Migration `0007_materials.sql` aplicada no Supabase (a importação falha sem ela).
+- [ ] Migrations `0008_exercicios.sql` e `0009_ia.sql` aplicadas (exercícios, progresso e Professor IA dependem delas).
 - [ ] Criar um curso de teste, adicionar módulo e aula, abrir a aula no Leitor e registrar uma anotação.
 - [ ] Importar um arquivo TXT e um PDF/DOCX e conferir a listagem na Biblioteca com busca.
-- [ ] Exclusões (curso, módulo, aula, material e anotação) sempre exibem confirmação.
+- [ ] Marcar uma aula como concluída no Leitor e ver o progresso no Dashboard.
+- [ ] Criar um exercício de múltipla escolha, responder e ver a correção automática.
+- [ ] Cadastrar uma chave de IA e conversar com o Professor particular (com contexto de aula).
+- [ ] Exclusões (curso, módulo, aula, material, anotação, exercício e conversa) sempre exibem confirmação.
 
 ## 11. Documentos relacionados
 
