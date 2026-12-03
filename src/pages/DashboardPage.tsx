@@ -1,15 +1,22 @@
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 import type { LucideIcon } from "lucide-react";
 import {
+  BookOpenCheck,
+  ClipboardCheck,
   Database,
+  GraduationCap,
   Layers,
+  ListChecks,
   MonitorSmartphone,
   Palette,
   Route,
   ServerCog,
+  Target,
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { buttonClasses } from "@/components/ui/button-styles";
 import { Spinner } from "@/components/ui/Spinner";
@@ -18,6 +25,9 @@ import { env } from "@/config/env";
 import { CONCLUDED_PARTS, ROADMAP } from "@/config/roadmap";
 import { useApiHealth } from "@/hooks/useApiHealth";
 import { usePageTitle } from "@/hooks/usePageTitle";
+import { achatarTrilhas, carregarTrilha } from "@/services/supabase/cursos";
+import { listarExercicios, resumoPorExercicio } from "@/services/supabase/exercicios";
+import { listarProgresso } from "@/services/supabase/progresso";
 import { CATEGORY_LABELS } from "@/types/domain";
 import { cn } from "@/utils/cn";
 
@@ -54,6 +64,180 @@ function StatusRow({
   );
 }
 
+/** Métricas reais do banco para a seção de progresso (Parte 6). */
+interface MetricasReais {
+  cursos: number;
+  aulas: number;
+  concluidas: number;
+  exercicios: number;
+  tentativas: number;
+  acertos: number;
+  porCurso: { titulo: string; total: number; concluidas: number }[];
+}
+
+function Metrica({
+  icon: Icon,
+  valor,
+  rotulo,
+}: {
+  icon: LucideIcon;
+  valor: string;
+  rotulo: string;
+}) {
+  return (
+    <div className="flex items-center gap-3 rounded-xl border border-line bg-bg-elev/60 p-4">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-line bg-surface text-primary">
+        <Icon className="size-4" aria-hidden="true" />
+      </span>
+      <div className="min-w-0">
+        <p className="text-lg font-bold leading-tight text-fg">{valor}</p>
+        <p className="truncate text-xs text-fg-muted">{rotulo}</p>
+      </div>
+    </div>
+  );
+}
+
+/** Seção de progresso real (Parte 6): dados do banco, sem mock. */
+function ProgressoReal() {
+  const [metricas, setMetricas] = useState<MetricasReais | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+
+  const carregar = useCallback(async () => {
+    setErro(null);
+    try {
+      const trilhas = await carregarTrilha();
+      const [progresso, exercicios, resumo] = await Promise.all([
+        listarProgresso(),
+        listarExercicios(),
+        resumoPorExercicio(),
+      ]);
+
+      const concluidasSet = new Set(progresso.map((item) => item.lessonId));
+      const porCurso = trilhas.map((trilha) => {
+        const aulas = trilha.modulos.flatMap((modulo) => modulo.aulas);
+        return {
+          titulo: trilha.curso.title,
+          total: aulas.length,
+          concluidas: aulas.filter((aula) => concluidasSet.has(aula.id)).length,
+        };
+      });
+
+      let tentativas = 0;
+      let acertos = 0;
+      for (const item of resumo.values()) {
+        tentativas += item.tentativas;
+        acertos += item.acertos;
+      }
+
+      setMetricas({
+        cursos: trilhas.length,
+        aulas: achatarTrilhas(trilhas).length,
+        concluidas: progresso.length,
+        exercicios: exercicios.length,
+        tentativas,
+        acertos,
+        porCurso: porCurso.filter((curso) => curso.total > 0),
+      });
+    } catch (falha) {
+      setErro(
+        falha instanceof Error
+          ? falha.message
+          : "Falha ao carregar o progresso do banco.",
+      );
+    }
+  }, []);
+
+  useEffect(() => {
+    void carregar();
+  }, [carregar]);
+
+  if (erro) {
+    return (
+      <Card className="border-red-500/40 p-5">
+        <p className="text-sm text-red-400">{erro}</p>
+        <Button variant="secondary" size="sm" className="mt-3" onClick={() => void carregar()}>
+          Tentar novamente
+        </Button>
+      </Card>
+    );
+  }
+
+  if (!metricas) {
+    return (
+      <div className="flex items-center justify-center gap-3 py-10 text-sm text-fg-muted">
+        <Spinner />
+        Carregando seu progresso...
+      </div>
+    );
+  }
+
+  const aproveitamento =
+    metricas.tentativas > 0
+      ? Math.round((metricas.acertos / metricas.tentativas) * 100)
+      : null;
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <Metrica icon={Layers} valor={String(metricas.cursos)} rotulo="Cursos no acervo" />
+        <Metrica icon={ListChecks} valor={String(metricas.aulas)} rotulo="Aulas disponíveis" />
+        <Metrica icon={BookOpenCheck} valor={String(metricas.concluidas)} rotulo="Aulas concluídas" />
+        <Metrica icon={ClipboardCheck} valor={String(metricas.exercicios)} rotulo="Exercícios criados" />
+        <Metrica icon={Target} valor={String(metricas.tentativas)} rotulo="Tentativas respondidas" />
+        <Metrica
+          icon={GraduationCap}
+          valor={aproveitamento === null ? "—" : `${aproveitamento}%`}
+          rotulo="Aproveitamento geral"
+        />
+      </div>
+
+      {metricas.porCurso.length > 0 && (
+        <Card className="p-5">
+          <h3 className="text-sm font-semibold text-fg">Progresso por curso</h3>
+          <ul className="mt-4 space-y-4">
+            {metricas.porCurso.map((curso) => {
+              const percentual = Math.round((curso.concluidas / curso.total) * 100);
+              return (
+                <li key={curso.titulo}>
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="truncate font-medium text-fg">{curso.titulo}</span>
+                    <span className="shrink-0 text-fg-muted">
+                      {curso.concluidas}/{curso.total} ({percentual}%)
+                    </span>
+                  </div>
+                  <div
+                    className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white/10"
+                    role="progressbar"
+                    aria-valuenow={percentual}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-label={`Progresso do curso ${curso.titulo}`}
+                  >
+                    <div
+                      className={cn(
+                        "h-full rounded-full transition-all",
+                        percentual === 100 ? "bg-emerald-400" : "bg-primary",
+                      )}
+                      style={{ width: `${percentual}%` }}
+                    />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+      )}
+
+      {metricas.cursos === 0 && (
+        <p className="text-sm text-fg-muted">
+          Crie seu primeiro curso em <Link to="/cursos" className="text-primary-lume hover:text-primary">Meus cursos</Link> — o
+          progresso aparece aqui automaticamente a partir das aulas concluídas no Leitor.
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function DashboardPage() {
   usePageTitle("Dashboard");
   const apiStatus = useApiHealth();
@@ -78,10 +262,16 @@ export function DashboardPage() {
           <Link to="/leitor" className={buttonClasses("secondary", "md")}>
             Leitor de aulas
           </Link>
-          <Link to="/importar" className={buttonClasses("ghost", "md")}>
-            Importar materiais
+          <Link to="/exercicios" className={buttonClasses("ghost", "md")}>
+            Exercícios
           </Link>
         </div>
+      </section>
+
+      {/* Progresso real (Parte 6): dados direto do banco, sob RLS */}
+      <section className="animate-rise space-y-4">
+        <h2 className="text-base font-semibold text-fg">Seu progresso</h2>
+        <ProgressoReal />
       </section>
 
       {/* Status real da fundação (Parte 1) */}
@@ -109,7 +299,7 @@ export function DashboardPage() {
           <StatusRow
             icon={ServerCog}
             label="Backend"
-            detail="Cloudflare Pages Functions · endpoint /api/health."
+            detail="Cloudflare Pages Functions · /api/health e rotas de IA (/api/ia/*)."
             badge={
               apiStatus === "checking" ? (
                 <Spinner className="size-4" />
@@ -125,7 +315,7 @@ export function DashboardPage() {
             label="Banco de dados"
             detail={
               env.isSupabaseConfigured
-                ? "Credenciais ativas — schema da Parte 2 versionado em supabase/migrations com RLS em todas as tabelas."
+                ? "Credenciais ativas — schema versionado em supabase/migrations com RLS em todas as tabelas (0001–0009)."
                 : "Aguardando credenciais — preencha .env a partir de .env.example e aplique as migrations de supabase/migrations."
             }
             badge={

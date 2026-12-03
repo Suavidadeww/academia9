@@ -2,9 +2,10 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import {
   BookOpenText,
+  CheckCircle2,
   ChevronLeft,
+  Circle,
   LibraryBig,
-  ListOrdered,
 } from "lucide-react";
 import { AnotacoesDaAula } from "@/components/leitor/AnotacoesDaAula";
 import { MarkdownView } from "@/components/MarkdownView";
@@ -15,20 +16,27 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Select } from "@/components/ui/Select";
 import { Spinner } from "@/components/ui/Spinner";
 import { achatarTrilhas, carregarTrilha } from "@/services/supabase/cursos";
+import {
+  desmarcarAulaConcluida,
+  listarProgresso,
+  marcarAulaConcluida,
+} from "@/services/supabase/progresso";
 import type { AulaNaTrilha, CursoComTrilha } from "@/types/domain";
 import { cn } from "@/utils/cn";
 
 /**
  * Leitor de aulas (Parte 5): experiência de leitura longa em texto, com
  * navegação entre cursos, módulos e aulas, tipografia mobile-first e o
- * painel de anotações da aula corrente. Marcação de progresso fica na
- * Parte 6, tutoria com IA na Parte 7.
+ * painel de anotações da aula corrente. A Parte 6 acrescenta a marcação
+ * de conclusão da aula e o progresso do curso.
  */
 
 export function LeitorPage() {
   const [trilhas, setTrilhas] = useState<CursoComTrilha[]>([]);
+  const [concluidas, setConcluidas] = useState<Set<string>>(new Set());
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
+  const [salvandoConclusao, setSalvandoConclusao] = useState(false);
   const [parametros, setParametros] = useSearchParams();
 
   const aulaId = parametros.get("aula");
@@ -37,7 +45,12 @@ export function LeitorPage() {
     setCarregando(true);
     setErro(null);
     try {
-      setTrilhas(await carregarTrilha());
+      const [acervo, progresso] = await Promise.all([
+        carregarTrilha(),
+        listarProgresso(),
+      ]);
+      setTrilhas(acervo);
+      setConcluidas(new Set(progresso.map((item) => item.lessonId)));
     } catch (falha) {
       setErro(falha instanceof Error ? falha.message : "Falha ao carregar o acervo.");
     } finally {
@@ -70,6 +83,31 @@ export function LeitorPage() {
     const primeiraAula = trilha?.modulos[0]?.aulas[0];
     if (primeiraAula) {
       irPara({ aula: primeiraAula, modulo: trilha.modulos[0], curso: trilha.curso });
+    }
+  };
+
+  const alternarConclusao = async (aulaId: string) => {
+    setSalvandoConclusao(true);
+    try {
+      if (concluidas.has(aulaId)) {
+        await desmarcarAulaConcluida(aulaId);
+        setConcluidas((atual) => {
+          const novo = new Set(atual);
+          novo.delete(aulaId);
+          return novo;
+        });
+      } else {
+        await marcarAulaConcluida(aulaId);
+        setConcluidas((atual) => new Set(atual).add(aulaId));
+      }
+    } catch (falha) {
+      setErro(
+        falha instanceof Error
+          ? falha.message
+          : "Falha ao atualizar o progresso da aula.",
+      );
+    } finally {
+      setSalvandoConclusao(false);
     }
   };
 
@@ -138,6 +176,16 @@ export function LeitorPage() {
   const anterior = indiceAtual > 0 ? sequencia[indiceAtual - 1] : null;
   const proxima = indiceAtual < sequencia.length - 1 ? sequencia[indiceAtual + 1] : null;
 
+  // Progresso do curso corrente (Parte 6): aulas do curso x concluídas.
+  const aulasDoCursoCorrente = useMemo(() => {
+    const trilha = trilhas.find((item) => item.curso.id === corrente.curso.id);
+    return trilha
+      ? trilha.modulos.flatMap((modulo) => modulo.aulas.map((aula) => aula.id))
+      : [];
+  }, [trilhas, corrente.curso.id]);
+  const concluidasNoCurso = aulasDoCursoCorrente.filter((id) => concluidas.has(id)).length;
+  const concluida = concluidas.has(corrente.aula.id);
+
   return (
     <div className="animate-rise space-y-5">
       {/* Seletores do acervo */}
@@ -178,7 +226,7 @@ export function LeitorPage() {
         </Select>
       </div>
 
-      {/* Contexto da leitura */}
+      {/* Contexto da leitura + conclusão (Parte 6) */}
       <header className="space-y-2">
         <nav className="flex flex-wrap items-center gap-1.5 text-xs text-fg-muted">
           <span>{corrente.curso.title}</span>
@@ -189,7 +237,27 @@ export function LeitorPage() {
             Aula {indiceAtual + 1} de {sequencia.length}
           </Badge>
         </nav>
-        <h1 className="text-2xl font-bold text-fg sm:text-3xl">{corrente.aula.title}</h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-2xl font-bold text-fg sm:text-3xl">{corrente.aula.title}</h1>
+          <Button
+            variant={concluida ? "secondary" : "primary"}
+            onClick={() => void alternarConclusao(corrente.aula.id)}
+            loading={salvandoConclusao}
+            aria-pressed={concluida}
+          >
+            {concluida ? (
+              <CheckCircle2 className="size-4 text-emerald-400" aria-hidden="true" />
+            ) : (
+              <Circle className="size-4" aria-hidden="true" />
+            )}
+            {concluida ? "Aula concluída" : "Marcar como concluída"}
+          </Button>
+        </div>
+        <ProgressoCurso
+          total={aulasDoCursoCorrente.length}
+          concluidas={concluidasNoCurso}
+          titulo={corrente.curso.title}
+        />
       </header>
 
       {/* Conteúdo — coluna de leitura com largura confortável (~65-70ch) */}
@@ -248,15 +316,55 @@ export function LeitorPage() {
         <AnotacoesDaAula aulaId={corrente.aula.id} />
       </div>
 
+      {/* Próximo passo sugerido: acompanhar progresso */}
       <p
         className={cn(
           "mx-auto max-w-3xl text-center text-xs text-fg-muted",
           "flex items-center justify-center gap-1.5",
         )}
       >
-        <ListOrdered className="size-3.5" aria-hidden="true" />
-        A marcação de progresso e conclusão de aulas chega na Parte 6 do plano.
+        <CheckCircle2 className="size-3.5" aria-hidden="true" />
+        {concluidas.size > 0
+          ? `${concluidas.size} ${concluidas.size === 1 ? "aula concluída" : "aulas concluídas"} no acervo — o Dashboard acompanha seu progresso.`
+          : "Conclua as aulas após a leitura para acompanhar seu progresso no Dashboard."}
       </p>
+    </div>
+  );
+}
+
+/** Barra de progresso do curso corrente (Parte 6). */
+function ProgressoCurso({
+  total,
+  concluidas,
+  titulo,
+}: {
+  total: number;
+  concluidas: number;
+  titulo: string;
+}) {
+  if (total === 0) return null;
+  const percentual = Math.round((concluidas / total) * 100);
+  return (
+    <div className="max-w-3xl rounded-xl border border-line bg-bg-elev/40 px-4 py-3">
+      <div className="flex items-center justify-between gap-2 text-xs">
+        <span className="truncate font-medium text-fg">Progresso de {titulo}</span>
+        <span className="shrink-0 text-fg-muted">
+          {concluidas} de {total} aulas ({percentual}%)
+        </span>
+      </div>
+      <div
+        className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/10"
+        role="progressbar"
+        aria-valuenow={percentual}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-label={`Progresso do curso ${titulo}`}
+      >
+        <div
+          className="h-full rounded-full bg-primary transition-all"
+          style={{ width: `${percentual}%` }}
+        />
+      </div>
     </div>
   );
 }
