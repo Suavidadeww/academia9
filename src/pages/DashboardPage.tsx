@@ -72,14 +72,14 @@ export function DashboardPage() {
           funções de gerência, supervisão, coordenação e liderança de equipe.
         </p>
         <div className="mt-5 flex flex-wrap gap-3">
-          <a href="#fundacao" className={buttonClasses("primary", "md")}>
-            Status da fundação
-          </a>
-          <Link to="/cursos" className={buttonClasses("secondary", "md")}>
+          <Link to="/cursos" className={buttonClasses("primary", "md")}>
             Meus cursos
           </Link>
-          <Link to="/gerar-curso" className={buttonClasses("ghost", "md")}>
-            Gerar curso com IA
+          <Link to="/leitor" className={buttonClasses("secondary", "md")}>
+            Leitor de aulas
+          </Link>
+          <Link to="/importar" className={buttonClasses("ghost", "md")}>
+            Importar materiais
           </Link>
         </div>
       </section>
@@ -197,8 +197,9 @@ export function DashboardPage() {
             Categorias profissionais previstas
           </h2>
           <p className="mt-1 text-sm text-fg-muted">
-            Cadastradas no banco pela migration de seed da Parte 2
-            (tabela categories com RLS); a associação a cursos entra na Parte 4.
+            Cadastradas no banco pela migration de seed da Parte 2 (tabela
+            categories com RLS) e associáveis aos cursos desde a Parte 4, na
+            criação e na edição.
           </p>
           <ul className="mt-4 flex flex-wrap gap-2">
             {CATEGORIES.map(([slug, label]) => (
