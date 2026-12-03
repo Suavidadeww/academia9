@@ -1,1 +1,3 @@
-/*    /index.html   200
+# Nenhuma regra necessária: o fallback SPA para index.html é automático no Pages
+# (sem 404.html, rotas desconhecidas recebem index.html). A regra "/* /index.html 200"
+# era detectada como loop infinito e ignorada pelo build v2 — mantida vazia para não gerar aviso.
