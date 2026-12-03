@@ -21,7 +21,8 @@ export function traduzirErroBanco(origem: string): string {
     m.includes("courses_title_length") ||
     m.includes("modules_title_length") ||
     m.includes("lessons_title_length") ||
-    m.includes("materials_title_length")
+    m.includes("materials_title_length") ||
+    m.includes("tutor_conversations_title_length")
   ) {
     return "O título deve ter entre 1 e 200 caracteres.";
   }
@@ -33,6 +34,29 @@ export function traduzirErroBanco(origem: string): string {
   }
   if (m.includes("materials_source_format_valid")) {
     return "Formato de arquivo não suportado.";
+  }
+
+  // Exercícios e progresso (Parte 6)
+  if (m.includes("exercises_type_valid") || m.includes("tutor_messages_role_valid") || m.includes("ai_keys_provider_valid") || m.includes("tutor_conversations_provider_valid")) {
+    return "Opção inválida para o registro — verifique o tipo e tente de novo.";
+  }
+  if (m.includes("exercises_question_length")) {
+    return "O enunciado deve ter entre 1 e 10.000 caracteres.";
+  }
+  if (m.includes("exercises_answer_length") || m.includes("exercise_attempts_answer_length")) {
+    return "A resposta excede o limite de 20.000 caracteres.";
+  }
+  if (m.includes("exercises_explanation_length")) {
+    return "A explicação excede o limite de 20.000 caracteres.";
+  }
+  if (m.includes("exercises_options_multipla")) {
+    return "A múltipla escolha precisa de 2 a 8 opções e de uma opção correta definida.";
+  }
+  if (m.includes("tutor_messages_content_length")) {
+    return "A mensagem excede o limite de 100.000 caracteres.";
+  }
+  if (m.includes("lesson_progress_uma_linha_por_aula") || m.includes("ai_keys_uma_por_provedor")) {
+    return "Registro duplicado — a informação já estava salva.";
   }
 
   // Erros genéricos

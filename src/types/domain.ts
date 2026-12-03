@@ -94,3 +94,87 @@ export interface CursoComTrilha {
   curso: Course;
   modulos: (CourseModule & { aulas: Lesson[] })[];
 }
+
+/* ------------------------------------------------------------------ */
+/* Parte 6 — Exercícios, avaliações e progresso                        */
+/* ------------------------------------------------------------------ */
+
+/** Tipos de exercício suportados (Parte 6). */
+export type ExerciseType = "multipla_escolha" | "dissertativa";
+
+export interface Exercise {
+  id: string;
+  lessonId: string;
+  type: ExerciseType;
+  /** Enunciado do exercício, em Markdown. */
+  questionMd: string;
+  /** Opções da múltipla escolha (nulo nas dissertativas). */
+  options: string[] | null;
+  /** Índice da opção correta (nulo nas dissertativas). */
+  correctOption: number | null;
+  /** Resposta esperada da dissertativa (nulo nas de múltipla escolha). */
+  answerMd: string | null;
+  /** Explicação opcional apresentada após responder. */
+  explanationMd: string | null;
+  position: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ExerciseAttempt {
+  id: string;
+  exerciseId: string;
+  /** Opção selecionada nas de múltipla escolha. */
+  selectedOption: number | null;
+  /** Resposta escrita nas dissertativas. */
+  answerMd: string | null;
+  /** Resultado da correção (automática ou autoavaliação). */
+  correct: boolean;
+  createdAt: string;
+}
+
+/** Marcação de aula concluída (uma linha por aula, Parte 6). */
+export interface LessonProgress {
+  lessonId: string;
+  completedAt: string;
+}
+
+/** Contagem de tentativas por exercício (resumo da página de exercícios). */
+export interface ExercicioComResultado extends Exercise {
+  tentativas: number;
+  acertos: number;
+  ultimaCorreta: boolean | null;
+}
+
+/* ------------------------------------------------------------------ */
+/* Parte 7 — Professor particular com IA                               */
+/* ------------------------------------------------------------------ */
+
+/** Provedores de IA suportados (Gemini e Groq). */
+export type ProvedorIa = "gemini" | "groq";
+
+export interface TutorConversation {
+  id: string;
+  title: string;
+  provider: ProvedorIa;
+  /** Contexto opcional: aula do acervo. */
+  lessonId: string | null;
+  /** Contexto opcional: material da Biblioteca. */
+  materialId: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TutorMessage {
+  id: string;
+  conversationId: string;
+  role: "user" | "assistant";
+  content: string;
+  createdAt: string;
+}
+
+/** Papel de uma mensagem enviada à API de IA (Parte 7). */
+export interface MensagemIa {
+  role: "user" | "assistant";
+  content: string;
+}
