@@ -22,7 +22,7 @@ Este documento descreve a arquitetura da plataforma ACADEMIA 9: visão do produt
   - histórico de aprendizagem;
   - lixeira.
 
-- Estado atual: Parte 1 de 12 concluída (fundação, arquitetura, identidade visual e infraestrutura). O plano completo está na ROADMAP.md.
+- Estado atual: Partes 1 a 5 de 12 concluídas (fundação, banco de dados, autenticação, cursos/biblioteca/importação e leitor/anotações). O plano completo está na ROADMAP.md.
 
 ## 2. Princípios arquiteturais
 
@@ -43,10 +43,10 @@ Este documento descreve a arquitetura da plataforma ACADEMIA 9: visão do produt
 | Estilos            | Tailwind CSS v4                           | Plugin `@tailwindcss/vite`; tema via diretiva `@theme` em `src/styles/global.css`                |
 | Roteamento         | React Router v7 (library mode)            | Pacote único `react-router`, definido pelo dono                                                  |
 | Backend serverless | Cloudflare Pages Functions                | Diretório `functions/`, TypeScript com `@cloudflare/workers-types`; endpoint atual `/api/health` |
-| Banco de dados     | Supabase PostgreSQL                       | Schema e migrations planejados para a Parte 2                                                    |
-| Autenticação       | Supabase Auth                             | Implementação na Parte 3                                                                         |
-| Storage            | Supabase Storage                          | Para arquivos importados (Parte 4)                                                               |
-| IA                 | Google Gemini API e Groq API              | Futuro; chaves do usuário criptografadas no banco                                                |
+| Banco de dados     | Supabase PostgreSQL                       | Schema em `supabase/migrations/` com RLS em todas as tabelas                                    |
+| Autenticação       | Supabase Auth                             | Implementada na Parte 3 (e-mail/senha, sessão persistente)                                      |
+| Storage            | Não usado nesta etapa                     | A Parte 4 extrai o texto dos arquivos no navegador; só o texto é persistido (decisão registrada na seção 6) |
+| IA                 | Google Gemini API e Groq API              | Futuro; chaves do usuário criptografadas no banco                                               |
 | Hospedagem         | Cloudflare Pages                          | Publicação via integração Git                                                                    |
 | Versionamento      | GitHub                                    | Cada parte do roadmap é um conjunto de commits                                                   |
 
@@ -91,13 +91,13 @@ Pontos conferidos na documentação oficial (acesso em 2026-11-30):
   - cifragem e decifragem das chaves de IA com `MASTER_KEY`;
   - acesso administrativo ao Supabase apenas quando necessário, com `SUPABASE_SERVICE_ROLE_KEY`.
 
-## 6. Dados — Supabase (PostgreSQL, Auth, Storage)
+## 6. Dados — Supabase (PostgreSQL e Auth)
 
 - Banco PostgreSQL gerenciado pelo Supabase; o frontend acessa com a anon key e a proteção real é a Row Level Security (RLS).
 - Supabase Auth para sessão e autenticação (Parte 3).
-- Supabase Storage para arquivos importados (Parte 4).
-- Diretório `supabase/`: `README.md` com schema planejado, políticas de RLS e convenção de migrations; `migrations/` ainda vazia — implementação na Parte 2.
-- Biblioteca cliente: `@supabase/supabase-js`, encapsulada em `src/services/supabase/client.ts` para o resto do app não depender de detalhes do provedor.
+- **Arquivos importados (Parte 4):** o texto dos PDFs, DOCX, TXT e Markdown é extraído no próprio navegador (pdfjs-dist e mammoth, carregados sob demanda) e apenas o texto validado e sanitizado é gravado na tabela `materials`. O Supabase Storage não é usado nesta etapa — menos superfície de abuso e nenhum binário no banco (ver SEGURANCA.md, seção 10).
+- Diretório `supabase/`: `README.md` com schema aplicado, políticas de RLS e convenção de migrations; `migrations/` com 7 arquivos (0001 a 0007).
+- Biblioteca cliente: `@supabase/supabase-js`, encapsulada em `src/services/supabase/client.ts`; a camada de serviços (`categorias.ts`, `cursos.ts`, `materiais.ts`, `anotacoes.ts`) mapeia as linhas do banco para os contratos de `src/types/domain.ts` e traduz erros para PT-BR.
 - Regra de segurança: a service_role key jamais chega ao navegador (ver SEGURANCA.md).
 
 ## 7. Camada de IA (futura)
@@ -118,21 +118,27 @@ academia9/
 ├─ package.json / tsconfig.json / tsconfig.functions.json / vite.config.ts / wrangler.toml / .env.example / .gitignore / .editorconfig / .nvmrc
 ├─ public/                     (favicon.svg, manifest.webmanifest, icons/, _headers, _redirects, _routes.json)
 ├─ functions/                  (Cloudflare Pages Functions; api/health.ts; api/_middleware.ts; README.md)
-├─ supabase/                   (README.md com schema planejado, RLS e convenção de migrations; migrations/ ainda vazia)
+├─ supabase/                   (README.md com schema aplicado, RLS e convenção; migrations/ com 0001 a 0007)
 ├─ scripts/                    (publicar_cloudflare.sh — deploy direto com wrangler)
-├─ src/
-│  ├─ main.tsx / App.tsx / routes.tsx / vite-env.d.ts
-│  ├─ styles/global.css        (import tailwindcss, @theme com tokens da paleta)
-│  ├─ config/                  (app.ts, env.ts, navigation.ts, roadmap.ts)
-│  ├─ components/ui/           (Button, Card, Input, Textarea, Badge, Spinner, EmptyState, Logo, button-styles)
-│  ├─ components/ErrorBoundary.tsx
-│  ├─ layouts/AppLayout.tsx    (sidebar desktop fixa, drawer mobile, skip-link)
-│  ├─ hooks/                   (useSidebar.ts, usePageTitle.ts, useApiHealth.ts)
-│  ├─ pages/                   (DashboardPage.tsx, PagePlaceholderPage.tsx, NotFoundPage.tsx)
-│  ├─ services/supabase/client.ts, services/api/client.ts, services/api/health.ts
-│  ├─ types/domain.ts          (contratos do domínio: CategorySlug, Course, Module, Lesson, Note)
-│  ├─ utils/cn.ts
-│  ├─ contexts/ (reservado) e integrations/ (reservado, com README)
+├─ docs/                       (ARQUITETURA, SEGURANCA, DEPLOY, ROADMAP)
+└─ src/
+   ├─ main.tsx / App.tsx / routes.tsx / vite-env.d.ts
+   ├─ styles/global.css        (import tailwindcss, @theme com tokens da paleta)
+   ├─ config/                  (app.ts, env.ts, navigation.ts, roadmap.ts)
+   ├─ components/
+   │  ├─ ui/                   (Button, Card, Input, Select, Textarea, Badge, Spinner, EmptyState, Logo, Modal, ConfirmDialog, button-styles)
+   │  ├─ cursos/               (CursoFormDialog, AulaFormDialog + ModuloFormDialog)
+   │  ├─ leitor/               (AnotacoesDaAula)
+   │  ├─ MarkdownView.tsx
+   │  └─ ErrorBoundary.tsx
+   ├─ layouts/AppLayout.tsx    (sidebar desktop fixa, drawer mobile, skip-link)
+   ├─ hooks/                   (useSidebar.ts, usePageTitle.ts, useApiHealth.ts)
+   ├─ pages/                   (DashboardPage, LoginPage, MeusCursosPage, CursoDetalhePage, BibliotecaPage, ImportarPage, LeitorPage, AnotacoesPage, PagePlaceholderPage, NotFoundPage)
+   ├─ services/supabase/       (client.ts, erros.ts, categorias.ts, cursos.ts, materiais.ts, anotacoes.ts)
+   ├─ services/api/            (client.ts, health.ts — Functions)
+   ├─ types/domain.ts          (contratos: CategorySlug, Course, CourseModule, Lesson, Note, Material, CursoComTrilha, AulaNaTrilha)
+   ├─ utils/                   (cn.ts, importacao.ts — validação/extração, markdown.tsx — renderizador seguro)
+   ├─ contexts/                (SessaoContext.tsx — autenticação; integrations/ reservado)
 ```
 
 ### 8.1 Raiz do repositório
@@ -163,8 +169,8 @@ academia9/
 
 ### 8.4 supabase/
 
-- `README.md`: schema planejado, políticas de RLS e convenção de migrations.
-- `migrations/`: vazia hoje; as migrations iniciais entram na Parte 2.
+- `README.md`: schema aplicado, políticas de RLS, instruções de aplicação e convenção de migrations.
+- `migrations/`: 7 arquivos idempotentes (0001 helpers; 0002 categorias; 0003 cursos; 0004 módulos; 0005 aulas; 0006 anotações; 0007 materiais da biblioteca).
 
 ### 8.5 scripts/
 
@@ -174,16 +180,17 @@ academia9/
 
 - `main.tsx` (bootstrap do React), `App.tsx` (composição raiz), `routes.tsx` (tabela de rotas), `vite-env.d.ts` (tipos do cliente Vite).
 - `styles/global.css`: `@import "tailwindcss"` + `@theme` com os tokens da paleta.
-- `config/`: `app.ts` (metadados do app), `env.ts` (leitura centralizada das variáveis `VITE_`), `navigation.ts` (itens do menu), `roadmap.ts` (status por parte — fonte dos placeholders).
-- `components/ui/`: Button, Card, Input, Textarea, Badge, Spinner, EmptyState, Logo e button-styles (primitivas visuais reutilizáveis).
+- `config/`: `app.ts` (metadados do app), `env.ts` (leitura centralizada das variáveis `VITE_`), `navigation.ts` (itens do menu + conjunto `PAGINAS_IMPLEMENTADAS`) e `roadmap.ts` (status por parte).
+- `components/ui/`: Button, Card, Input, Select, Textarea, Badge, Spinner, EmptyState, Logo, Modal, ConfirmDialog e button-styles (primitivas reutilizáveis).
+- `components/cursos/`: formulários de curso, módulo e aula (diálogos com validação) usados pelas páginas da Parte 4; `components/leitor/`: painel de anotações da aula (Parte 5); `components/MarkdownView.tsx`: renderização de Markdown.
 - `components/ErrorBoundary.tsx`: fronteira de erro global da aplicação.
 - `layouts/AppLayout.tsx`: sidebar fixa no desktop, drawer no mobile e skip-link de acessibilidade.
 - `hooks/`: `useSidebar.ts` (estado do drawer), `usePageTitle.ts` (título por página) e `useApiHealth.ts` (status real do backend).
-- `pages/`: `DashboardPage.tsx` (única página implementada na Parte 1), `PagePlaceholderPage.tsx` (placeholder honesto com a parte prevista) e `NotFoundPage.tsx`.
-- `services/supabase/client.ts`: cliente do Supabase; `services/api/client.ts` e `services/api/health.ts`: cliente HTTP para as Functions.
-- `types/domain.ts`: contratos do domínio — `CategorySlug`, `Course`, `Module`, `Lesson`, `Note`.
-- `utils/cn.ts`: concatenação condicional de classes.
-- `contexts/` e `integrations/`: diretórios reservados; `integrations/` tem README explicando o propósito (integrações externas futuras).
+- `pages/`: DashboardPage, LoginPage, MeusCursosPage, CursoDetalhePage, BibliotecaPage, ImportarPage, LeitorPage, AnotacoesPage (Partes 3 a 5), PagePlaceholderPage (páginas futuras) e NotFoundPage.
+- `services/supabase/`: `client.ts` (cliente singleton), `erros.ts` (tradução PT-BR + helpers de consulta), `categorias.ts`, `cursos.ts` (inclui `carregarTrilha` — acervo aninhado em até 3 consultas), `materiais.ts` e `anotacoes.ts`; `services/api/`: cliente HTTP para as Functions.
+- `types/domain.ts`: contratos do domínio — `CategorySlug`, `Course`, `CourseModule`, `Lesson`, `Note`, `Material`, `CursoComTrilha`, `AulaNaTrilha`.
+- `utils/`: `cn.ts` (classes condicionais), `importacao.ts` (validação, limites e extração de PDF/DOCX/TXT/MD com `import()` dinâmico) e `markdown.tsx` (renderizador de Markdown sem `innerHTML`).
+- `contexts/`: `SessaoContext.tsx` (autenticação, Parte 3); `integrations/` reservado.
 
 ### 8.7 Critério de organização
 
@@ -221,7 +228,7 @@ Regras:
 
 - Hierarquia de conteúdo: Curso > Categoria > Módulos > Aulas > Conteúdo escrito > Anotações > Exercícios > Conclusão.
 - Categorias profissionais (10): Gerência, Encarregado, Supervisão, Liderança, Gestão comercial, Gestão de estoque, Recursos humanos, Comunicação, Gestão de pessoas, Desenvolvimento profissional.
-- Contratos iniciais em `src/types/domain.ts`: `CategorySlug`, `Course`, `Module`, `Lesson`, `Note`. Esses contratos orientam o schema do banco na Parte 2 e devem evoluir junto com ele.
+- Contratos em `src/types/domain.ts`: `CategorySlug`, `Course`, `CourseModule`, `Lesson`, `Note`, `Material` (Parte 4) e as composições `CursoComTrilha`/`AulaNaTrilha` (usadas pelas páginas de cursos e pelo Leitor). Esses contratos espelham o schema aplicado no banco e evoluem junto com ele.
 
 ## 12. Identidade visual
 
@@ -240,28 +247,28 @@ Regras:
 
 ## 13. Páginas e rotas (14 previstas)
 
-| Página                  | Parte prevista | Status na Parte 1 |
-| ----------------------- | -------------- | ------------------ |
-| Dashboard               | 1              | Implementada       |
-| Meus cursos             | 4              | Placeholder        |
-| Biblioteca              | 4              | Placeholder        |
-| Gerar curso com IA      | 11             | Placeholder        |
-| Importar materiais      | 4              | Placeholder        |
-| Leitor de aulas         | 5              | Placeholder        |
-| Anotações               | 5              | Placeholder        |
-| Exercícios e avaliações | 6              | Placeholder        |
-| Professor particular IA | 7              | Placeholder        |
-| Simulador de entrevistas| 8              | Placeholder        |
-| Meu desempenho          | 9              | Placeholder        |
-| Configurações           | 10             | Placeholder        |
-| Integrações de IA       | 10             | Placeholder        |
-| Lixeira                 | 10             | Placeholder        |
+| Página                  | Parte prevista | Status              |
+| ----------------------- | -------------- | ------------------- |
+| Dashboard               | 1              | Implementada        |
+| Meus cursos             | 4              | Implementada        |
+| Biblioteca              | 4              | Implementada        |
+| Gerar curso com IA      | 11             | Placeholder         |
+| Importar materiais      | 4              | Implementada        |
+| Leitor de aulas         | 5              | Implementada        |
+| Anotações               | 5              | Implementada        |
+| Exercícios e avaliações | 6              | Placeholder         |
+| Professor particular IA | 7              | Placeholder         |
+| Simulador de entrevistas| 8              | Placeholder         |
+| Meu desempenho          | 9              | Placeholder         |
+| Configurações           | 10             | Placeholder         |
+| Integrações de IA       | 10             | Placeholder         |
+| Lixeira                 | 10             | Placeholder         |
 
-- Na Parte 1 apenas o Dashboard existe de fato; as demais são rotas com placeholder honesto indicando a parte prevista (dados em `src/config/roadmap.ts`).
+- Rotas implementadas: `/dashboard`, `/cursos`, `/cursos/:cursoId`, `/biblioteca`, `/importar`, `/leitor` (query `?aula=<id>`) e `/anotacoes`, todas atrás de `RequireAuth` (Parte 3). Demais páginas usam o placeholder honesto com a parte prevista.
 - O mapeamento página x parte acompanha o roadmap; se o dono ajustar a ordem das partes, atualiza-se também `navigation.ts` e `roadmap.ts`.
 
 ## 14. Estado atual e evolução
 
-- Parte 1 de 12 concluída: fundação, arquitetura, identidade visual e infraestrutura (detalhes na ROADMAP.md).
-- Próxima etapa: Parte 2 — banco de dados Supabase (schema, migrations, RLS e categorias profissionais).
+- Partes 1 a 5 de 12 concluídas (detalhes na ROADMAP.md).
+- Próxima etapa: Parte 6 — exercícios, avaliações e progresso (marcação de conclusão de aulas e Dashboard com dados reais).
 - Antes de cada nova parte, revisar: ROADMAP.md (escopo), SEGURANCA.md (regras que se aplicam) e DEPLOY.md (variáveis de ambiente novas, se houver).

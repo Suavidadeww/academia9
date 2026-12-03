@@ -7,7 +7,7 @@ Este documento descreve os passos concretos para publicar o projeto: GitHub (ver
 - Contas criadas em: GitHub, Cloudflare e Supabase.
 - Node.js >= 20.19 instalado localmente (recomendado a versão 22; `.nvmrc` do projeto está fixado em 22).
 - Git configurado localmente (`user.name` e `user.email`).
-- Estado atual: Partes 1 a 3 concluídas (fundação, banco de dados Supabase e autenticação).
+- Estado atual: Partes 1 a 5 concluídas (fundação, banco de dados Supabase, autenticação, cursos/biblioteca/importação e leitor/anotações).
 
 ## 2. Ordem geral dos passos
 
@@ -40,7 +40,7 @@ cd academia9
 - Copiar as credenciais do projeto. Conforme a documentação oficial, a URL do projeto aparece na seção Integrations > Data API e as chaves de API em Settings > API Keys (https://supabase.com/docs/guides/api).
 - Usar a anon key para `VITE_SUPABASE_ANON_KEY` — nunca a service_role key. A anon key é pública por design e a proteção real é a Row Level Security.
 - Preencher o `.env` local a partir do `.env.example` com a URL e a anon key; os mesmos valores serão cadastrados no Cloudflare no passo 3.
-- Migrations: aplicadas na Parte 2 — ao criar um projeto novo, execute os 6 arquivos de `supabase/migrations/` em ordem no SQL Editor (instruções em `supabase/README.md`).
+- Migrations: aplicadas na Parte 2 (0001 a 0006). **A Parte 4 adiciona a migration `0007_materials.sql` (tabela da Biblioteca) — se você já executou as 6 primeiras, execute somente o `0007_materials.sql` no SQL Editor antes de usar a importação**; em projeto novo, execute os 7 arquivos de `supabase/migrations/` em ordem (instruções em `supabase/README.md`).
 
 ### 4.1 Autenticação (Parte 3)
 
@@ -151,6 +151,7 @@ npm run dev
 | Erro de versão do Node no build      | `NODE_VERSION` ausente ou incorreta      | Definir `NODE_VERSION = 22` no ambiente do Cloudflare Pages             |
 | Supabase não responde no frontend    | URL ou anon key incorretas               | Revisar as credenciais no painel do Supabase e nos ambientes            |
 | Cabeçalhos de segurança ausentes     | `_headers` não presente no build         | Conferir se `public/_headers` está no repositório e no deploy           |
+| Importação falha ao salvar           | Migration `0007_materials.sql` não aplicada | Executar o SQL no SQL Editor do Supabase (supabase/migrations)       |
 
 ## 10. Checklist pós-deploy (PROPOSTA)
 
@@ -160,6 +161,10 @@ npm run dev
 - [ ] `/api/health` responde corretamente.
 - [ ] Cabeçalhos de segurança presentes na resposta HTTP.
 - [ ] Variáveis do ambiente conferidas (Production e Preview) quando houver mudança.
+- [ ] Migration `0007_materials.sql` aplicada no Supabase (a importação falha sem ela).
+- [ ] Criar um curso de teste, adicionar módulo e aula, abrir a aula no Leitor e registrar uma anotação.
+- [ ] Importar um arquivo TXT e um PDF/DOCX e conferir a listagem na Biblioteca com busca.
+- [ ] Exclusões (curso, módulo, aula, material e anotação) sempre exibem confirmação.
 
 ## 11. Documentos relacionados
 
