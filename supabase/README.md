@@ -1,24 +1,29 @@
 # Supabase — banco de dados, autenticação e storage
 
-Partes 2 e 4 concluídas: o schema da plataforma está versionado em
+Partes 2, 4, 6 e 7 concluídas: o schema da plataforma está versionado em
 `supabase/migrations/`, com Row Level Security ativa em todas as tabelas,
-seed das 10 categorias profissionais e a tabela `materials` da Biblioteca.
-O cliente frontend continua em `src/services/supabase/client.ts`, usando
-apenas a **anon key** (pública, protegida pela RLS).
+seed das 10 categorias profissionais, a tabela `materials` da Biblioteca
+(Parte 4), as tabelas de exercícios/progresso (Parte 6) e as tabelas do
+Professor particular IA (Parte 7). O cliente frontend continua em
+`src/services/supabase/client.ts`, usando apenas a **anon key** (pública,
+protegida pela RLS).
 
 ## Estado atual
 
-- 7 migrations idempotentes cobrindo `categories`, `courses`, `modules`,
-  `lessons`, `notes` e `materials`, com RLS, índices e triggers.
+- 9 migrations idempotentes cobrindo `categories`, `courses`, `modules`,
+  `lessons`, `notes`, `materials`, `exercises`, `exercise_attempts`,
+  `lesson_progress`, `ai_keys`, `tutor_conversations` e `tutor_messages`,
+  com RLS, índices, triggers e constraints.
 - Seed das 10 categorias profissionais (slugs espelham `CategorySlug` em
   `src/types/domain.ts`).
-- `exercises`, `attempts`, `learning_events`, `interview_sessions`,
-  `ai_settings` e `trash` continuam planejados (Partes 6 a 10).
+- `interview_sessions`, `ai_settings` e `trash` continuam planejados
+  (Partes 8 a 10).
 - Autenticação implementada na Parte 3 (Supabase Auth, e-mail/senha): a UI
   exige sessão válida (`RequireAuth`) e o banco exige `authenticated` em toda
   escrita/leitura de usuário — duas camadas sobre o mesmo `auth.uid()`.
-- CRUD de cursos/módulos/aulas (Parte 4), Leitor e anotações (Parte 5) já
-  consomem estas tabelas pela camada de serviços em `src/services/supabase/`.
+- CRUD de cursos/módulos/aulas (Parte 4), Leitor e anotações (Parte 5),
+  exercícios/progresso (Parte 6) e conversas do tutor (Parte 7) consomem
+  estas tabelas pela camada de serviços em `src/services/supabase/`.
 
 ## Como aplicar as migrations
 
@@ -28,12 +33,13 @@ apenas a **anon key** (pública, protegida pela RLS).
 2. Cole e execute os arquivos **nesta ordem**, um por vez:
    `0001_helpers.sql`, `0002_categories.sql`, `0003_courses.sql`,
    `0004_modules.sql`, `0005_lessons.sql`, `0006_notes.sql`,
-   `0007_materials.sql`.
+   `0007_materials.sql`, `0008_exercicios.sql`, `0009_ia.sql`.
 3. Verificação rápida: rode `select count(*) from public.categories;` — o
    resultado deve ser **10**.
 
-> Projeto já com as 6 primeiras aplicadas? Basta executar **apenas o
-> `0007_materials.sql`** — todas as migrations são idempotentes.
+> Projeto já com as migrations anteriores aplicadas? Basta executar **apenas
+> o `0008_exercicios.sql` e o `0009_ia.sql`** — todas as migrations são
+> idempotentes.
 
 ### Caminho B — Supabase CLI
 
@@ -46,12 +52,13 @@ Todas as migrations são idempotentes (`create table if not exists`,
 `drop policy if exists` antes de cada política, seed com
 `on conflict do nothing`): reexecutar não duplica dados nem quebra.
 
-## Schema final (Partes 2 e 4)
+## Schema final (Partes 2 a 7)
 
 Hierarquia de conteúdo: **Curso → Módulos → Aulas (conteúdo escrito) →
-Anotações**, com `courses.category_id` apontando para o catálogo global de
-`categories` e a Biblioteca guardando o texto extraído dos arquivos
-importados em `materials`.
+Anotações → Exercícios → Progresso**, com `courses.category_id` apontando para
+o catálogo global de `categories`, a Biblioteca guardando o texto extraído dos
+arquivos importados em `materials` e o Professor IA usando `ai_keys` (chaves
+cifradas), `tutor_conversations` e `tutor_messages`.
 
 | Tabela | Responsabilidade | Colunas principais |
 | --- | --- | --- |
@@ -61,6 +68,12 @@ importados em `materials`.
 | `lessons` | Aulas em Markdown (`content_md`), com ordem | `id`, `user_id`, `module_id`, `title`, `content_md`, `position`, `created_at`, `deleted_at` |
 | `notes` | Anotações livres ou vinculadas a uma aula | `id`, `user_id`, `lesson_id` (nulo = livre), `body`, `created_at`, `updated_at`, `deleted_at` |
 | `materials` | Texto extraído dos arquivos importados (Biblioteca, Parte 4) | `id`, `user_id`, `title`, `source_format` (`pdf\|docx\|txt\|md`), `size_bytes`, `content_md`, `created_at`, `updated_at`, `deleted_at` |
+| `exercises` | Exercícios por aula (Parte 6) | `id`, `user_id`, `lesson_id`, `exercise_type` (`multipla_escolha\|dissertativa`), `question_md`, `options` (JSONB), `correct_option`, `answer_md`, `explanation_md`, `position`, `created_at`, `updated_at`, `deleted_at` |
+| `exercise_attempts` | Respostas já corrigidas (Parte 6) | `id`, `user_id`, `exercise_id`, `selected_option`, `answer_md`, `correct`, `created_at` |
+| `lesson_progress` | Aula concluída — uma linha por aula (Parte 6) | `id`, `user_id`, `lesson_id`, `completed_at`, unique (`user_id`, `lesson_id`) |
+| `ai_keys` | Chave de IA cifrada, uma por provedor (Parte 7) | `id`, `user_id`, `provider` (`gemini\|groq`), `cipher_b64`, `iv_b64`, `created_at`, `updated_at`, unique (`user_id`, `provider`) |
+| `tutor_conversations` | Conversas do Professor IA (Parte 7) | `id`, `user_id`, `title`, `provider`, `lesson_id`, `material_id`, `created_at`, `updated_at`, `deleted_at` |
+| `tutor_messages` | Mensagens das conversas (Parte 7) | `id`, `user_id`, `conversation_id`, `role` (`user\|assistant`), `content`, `created_at` |
 
 Detalhes de integridade:
 

@@ -1,7 +1,7 @@
 {
   "name": "academia9",
   "private": true,
-  "version": "0.5.0",
+  "version": "0.7.0",
   "type": "module",
   "description": "ACADEMIA 9 — Plataforma pessoal de formação profissional com IA",
   "engines": {
